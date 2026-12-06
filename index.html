@@ -132,7 +132,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 }
 @media (max-aspect-ratio:5/4){.youbar{font-size:2.6vw;padding:1.2vw 1.6vw}}
 /* ---------- phone ---------- */
-.phone{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(#123d26,#0d1f16);max-width:780px;margin:0 auto}
+.phone{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(#123d26,#0d1f16);max-width:780px;margin:0 auto}
 .pgame{display:flex;flex-direction:column;flex:1;min-height:0}
 .ptop{display:flex;gap:10px;padding:8px 10px 16px;align-items:flex-start}
 .sbox{flex:1;background:rgba(0,0,0,.32);border-radius:12px;padding:7px 10px;font-size:14px;min-width:0}
@@ -197,6 +197,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .hand .card.dim{filter:grayscale(.75) brightness(.55)}
 .youbar{background:rgba(0,0,0,.4);border:2px solid var(--gold);border-radius:.8vw;padding:.6vw 1vw;font-size:1.4vw;margin-bottom:.8vw;display:flex;gap:1vw;align-items:center;flex-wrap:wrap}
 .youbar.step{animation:pulse 1.4s infinite}.youbar span{opacity:.75;font-size:.85em}
+.menubtn{font-size:14px;font-weight:800}
+.menu{position:absolute;right:10px;top:52px;z-index:30;background:#132d1f;border:2px solid var(--gold);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);width:250px}
+.menu button{text-align:left;font-size:16px}.menu small{display:block;font-weight:400;font-size:12px;opacity:.75}
 .jkmove{display:flex;justify-content:center;align-items:center;gap:10px;font-size:13px;margin:-2px 0 4px}.jkmove button{padding:4px 14px;font-size:16px}
 .handhint{text-align:center;font-size:12px;opacity:.6;margin-top:-6px}
 .strip{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:2px 10px 8px}
@@ -802,6 +805,13 @@ function newTable(){if(!confirmNew())return;H={code:HOME_TABLE,seats:[],G:null};
 const CHAR={Mitchell:'😎',Derek:'👨‍🌾',Doug:'🤠',Aaron:'🧑‍🦲',Gabriel:'🐓',Matthew:'🚴',Ben:'🧑‍🎤'};
 function confirmNew(){return !H.seats.length||window.confirm('Start a new table? Everyone will need to scan again.');}
 function hostNext(){H.undo=null;if(H.G.phase==='handover')E.nextHand(H.G);else if(H.G.phase==='gameover')H.G=null;update();}
+function tableReset(kind){
+  P.menu=false;clearTimeout(trickTimer);clearTimeout(botTimer);H.undo=null;P.seen=new Set();
+  if(kind==='new'&&H.G){H.G=E.newGame(H.G.players);}
+  else if(kind==='lobby'){H.G=null;}
+  else if(kind==='all'){const lc=conns.get('local');if(lc)lc.seat=null;for(const c of conns.values())c.seat=null;H.seats=[];H.G=null;}
+  update();
+}
 function hostAbandon(){if(window.confirm('End this game and go back to the lobby?')){H.G=null;update();}}
 
 function positions(np){return np===4?['bottom','left','top','right']:['bottom','left','right'];}
@@ -839,7 +849,7 @@ function hostTable(G){
   }
   h+='</div>';
   const anyBot=H.seats.some(x=>x.kind==='bot');
-  h+=`<div class="statusbar">${esc(statusText(G,-1))}${anyBot?' <span style="font-size:.6em;opacity:.8">· tap a 🤖 player to take his seat</span>':''} <button class="ghost" style="float:right;font-size:.6em" onclick="hostAbandon()">End game</button></div>`;
+  h+=`<div class="statusbar">${esc(statusText(G,-1))}${anyBot?' <span style="font-size:.6em;opacity:.8">· tap a 🤖 player to take his seat</span>':''} <button class="ghost" style="float:right;font-size:.6em;margin-left:.4em" onclick="hostAbandon()">End game</button><button class="ghost" style="float:right;font-size:.6em" onclick="tableReset('new')">🔄 New game</button></div>`;
   return h;
 }
 
@@ -970,8 +980,12 @@ function renderPhone(){
   if(me&&P.peer)h+=`<button class="pbtn ${P.voice.on?'on':''}" onclick="voiceToggle()" title="Voice chat">🎧</button>`+
     (P.voice.on?`<button class="pbtn ${P.voice.muted?'off':''}" onclick="voiceMute()" title="Mute my mic">${P.voice.muted?'🔇🎙️':'🎙️'}</button>`:'');
   h+=`<button class="pbtn" onclick="toggleSound()" title="Game sounds">${SND.on?'🔊':'🔈'}</button>`;
-  if(!JOINMODE)h+=`<button class="pbtn" onclick="hostAbandon()" title="End game">⏹</button>`;
+  if(!JOINMODE)h+=`<button class="pbtn menubtn" onclick="P.menu=!P.menu;renderPhone()">☰ Menu</button>`;
   h+='</div>';
+  if(!JOINMODE&&P.menu)h+=`<div class="menu"><button onclick="tableReset('new')">🔄 New game <small>same players, new deal</small></button>`+
+    `<button onclick="tableReset('lobby')">🏠 Back to the lobby <small>change players or seats</small></button>`+
+    `<button onclick="tableReset('all')">🧹 Reset everything <small>empty table, start over</small></button>`+
+    `<button class="ghost" onclick="P.menu=false;renderPhone()">Close</button></div>`;
   const vlist=S&&S.voice?S.voice.map(v=>v.name):[];
   if(vlist.length)h+=`<div class="voiceline">🎧 Talking: ${vlist.map(n=>esc(n===me?'you':n)).join(', ')}${P.voice.on?'':' — tap 🎧 to join'}</div>`;
   if(P.msg)h+=`<div class="box" style="background:#b3261e;margin:6px 10px">${esc(P.msg)}</div>`;
