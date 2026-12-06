@@ -130,6 +130,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   .lobby .rules{font-size:2.1vw}.lobby .acts{font-size:2.5vw;flex-wrap:wrap}.warn{font-size:2.1vw}
   .showcase{padding:1.5vh calc(50% - 12vw) 2vh}.showcase .card{--cw:24vw}.showcase .lbl{font-size:2.8vw}.showhint{font-size:2.3vw;margin-top:2vh}
 }
+@media (max-aspect-ratio:5/4){.youbar{font-size:2.6vw;padding:1.2vw 1.6vw}}
 /* ---------- phone ---------- */
 .phone{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(#123d26,#0d1f16);max-width:780px;margin:0 auto}
 .pgame{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -194,6 +195,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .hand .card.center{transform:scale(1);opacity:1}
 .hand .card.sel{box-shadow:0 0 0 5px #ffd54a,0 10px 22px rgba(0,0,0,.6)}
 .hand .card.dim{filter:grayscale(.75) brightness(.55)}
+.youbar{background:rgba(0,0,0,.4);border:2px solid var(--gold);border-radius:.8vw;padding:.6vw 1vw;font-size:1.4vw;margin-bottom:.8vw;display:flex;gap:1vw;align-items:center;flex-wrap:wrap}
+.youbar.step{animation:pulse 1.4s infinite}.youbar span{opacity:.75;font-size:.85em}
 .jkmove{display:flex;justify-content:center;align-items:center;gap:10px;font-size:13px;margin:-2px 0 4px}.jkmove button{padding:4px 14px;font-size:16px}
 .handhint{text-align:center;font-size:12px;opacity:.6;margin-top:-6px}
 .strip{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:2px 10px 8px}
@@ -606,7 +609,7 @@ function onMsg(id,m){
   update();
 }
 function shuffleSeats(){const a=H.seats;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
-function startGame(){if(H.G||H.seats.length<3)return;H.G=E.newGame(H.seats.map(s=>s.name));H.undo=null;}
+function startGame(){if(H.G||H.seats.length<3)return;if(!humansSeated()){hostFlash('Somebody has to sit down first — tap your card.');return;}H.G=E.newGame(H.seats.map(s=>s.name));H.undo=null;}
 function scheduleTrick(){clearTimeout(trickTimer);trickTimer=setTimeout(()=>{if(H.G&&H.G.phase==='trick'){E.finishTrick(H.G);update();}},2000);}
 function publicGame(G){
   if(!G)return null;
@@ -649,8 +652,10 @@ let flashMsg='';
 function hostFlash(m){flashMsg=m;if(localSeated()){P.msg=m;renderPhone();}else renderHost();setTimeout(()=>{if(flashMsg===m){flashMsg='';P.msg='';localSeated()?renderPhone():renderHost();}},3500);}
 
 /* ---- computer players ---- */
+function humansSeated(){return H.seats.some(s=>s.kind!=='bot');}
 function fillBots(){
   if(H.G)return;
+  if(!humansSeated()){hostFlash('First tap your card at the bottom — that’s you. Then the computer fills the other seats.');return;}
   const free=ROSTER.filter(n=>!H.seats.some(s=>s.name===n));
   for(let i=free.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[free[i],free[j]]=[free[j],free[i]];}
   while(H.seats.length<4&&free.length)H.seats.push({name:free.pop(),kind:'bot',online:true});
@@ -745,6 +750,9 @@ function hostLobby(){
   if(local)h+='<div class="warn">This page is open from a file on this computer, so phones can’t reach it. Open it from its GitHub Pages address instead.</div>';
   if(hostError)h+=`<div class="warn">${esc(hostError)}</div>`;
   if(flashMsg)h+=`<div class="warn">${esc(flashMsg)}</div>`;
+  const lcs=conns.get('local');
+  if(lcs&&lcs.seat)h+=`<div class="youbar">${CHAR[lcs.seat]} You’re <b>${esc(lcs.seat)}</b> on this screen. <button onclick="playNow()">▶ Play now vs computer</button><span>or wait for friends to join on their phones</span></div>`;
+  else h+=`<div class="youbar step">👇 <b>Step 1:</b> tap <b>your card</b> at the bottom to sit down on this screen.</div>`;
   h+='<h1 class="serif">Pull up a chair</h1><div class="seats4">';
   for(let i=0;i<4;i++){
     const s=H.seats[i];
@@ -754,7 +762,7 @@ function hostLobby(){
   h+='</div>';
   const n=H.seats.length;
   h+=`<div class="rules">${n===4?`Teams: <b>${esc(H.seats[0].name)} &amp; ${esc(H.seats[2].name)}</b> vs <b>${esc(H.seats[1].name)} &amp; ${esc(H.seats[3].name)}</b>`:n===3?'3 players — every man for himself':'3 or 4 players'} · 6s are inkles · Joker is top card · Win at 500 by making your bid · Lose at −500</div>`;
-  h+=`<div class="acts"><button onclick="hostAct('shuffle')" ${n<2?'disabled':''}>🔀 Shuffle seats</button><button class="ghost" onclick="fillBots()" ${n>=4?'disabled':''}>🤖 Fill with computer</button><button onclick="hostAct('start')" ${n<3?'disabled':''}>▶ Deal</button><button class="ghost" onclick="newTable()">Reset table</button></div>`;
+  h+=`<div class="acts"><button onclick="hostAct('shuffle')" ${n<2?'disabled':''}>🔀 Shuffle seats</button><button class="ghost" onclick="fillBots()" ${n>=4||!humansSeated()?'disabled':''}>🤖 Fill with computer</button><button onclick="hostAct('start')" ${n<3?'disabled':''}>▶ Deal</button><button class="ghost" onclick="newTable()">Reset table</button></div>`;
   h+='</div></div>';
   // deck showcase: scroll through everyone's cards, the middle one zoomed in
   const lc=conns.get('local');
@@ -787,6 +795,7 @@ setInterval(()=>{const w=document.getElementById('showcase');if(!w||Date.now()-s
   const it=w.querySelector('.it');if(!it)return;const step=it.offsetWidth+parseFloat(getComputedStyle(w).gap||0);
   if(w.scrollLeft+w.clientWidth>=w.scrollWidth-5)w.scrollTo({left:0,behavior:'smooth'});else w.scrollBy({left:step,behavior:'smooth'});},3000);
 function kick(name){H.seats=H.seats.filter(s=>s.name!==name);for(const c of conns.values())if(c.seat===name)c.seat=null;update();}
+function playNow(){fillBots();if(H.seats.length>=3&&humansSeated()){startGame();update();}}
 function seatLabel(s){return s.kind==='bot'?'🤖 Computer':s.kind==='local'?'🖐 This screen':s.online?'📱 On a phone':'📱 offline';}
 function hostAct(a){if(a==='shuffle')shuffleSeats();if(a==='start')startGame();update();}
 function newTable(){if(!confirmNew())return;H={code:HOME_TABLE,seats:[],G:null};conns.clear();startPeer();update();}
@@ -812,7 +821,7 @@ function hostTable(G){
     let bubble='';
     if(G.phase==='bidding'&&b)bubble=b==='pass'?'<span class="bubble pass">Pass</span>':`<span class="bubble">${bidHTML(b)}</span>`;
     h+=`<div class="seat pos-${pos[s]} ${G.turn===s&&['bidding','kitty','play'].includes(G.phase)?'turn':''}">`+
-      `<div class="nm">${THEMES[name].badge} ${esc(name)}${seatObj&&seatObj.voice&&seatObj.online?' 🎧':''}${s===G.dealer?' <span class="chip">D</span>':''}</div>`+
+      `<div class="nm" ${seatObj&&seatObj.kind==='bot'?`onclick="sitHere('${name}')" style="cursor:pointer"`:''}>${seatObj&&seatObj.kind==='bot'?'🤖':THEMES[name].badge} ${esc(name)}${seatObj&&seatObj.voice&&seatObj.online?' 🎧':''}${s===G.dealer?' <span class="chip">D</span>':''}</div>`+
       `<div class="meta">${G.contract?`Tricks: <b>${G.tricks[s]}</b>`:''}${bubble}${seatObj&&!seatObj.online?' <span class="off">● offline</span>':''}</div>`+
       `<div class="bk">${'<div class="cardback"></div>'.repeat(Math.min(n,13))}</div></div>`;
   });
@@ -829,7 +838,8 @@ function hostTable(G){
       `<button onclick="hostNext()">${G.phase==='gameover'?'Back to the lobby':'Next hand ▶'}</button></div></div>`;
   }
   h+='</div>';
-  h+=`<div class="statusbar">${esc(statusText(G,-1))} <button class="ghost" style="float:right;font-size:.6em" onclick="hostAbandon()">End game</button></div>`;
+  const anyBot=H.seats.some(x=>x.kind==='bot');
+  h+=`<div class="statusbar">${esc(statusText(G,-1))}${anyBot?' <span style="font-size:.6em;opacity:.8">· tap a 🤖 player to take his seat</span>':''} <button class="ghost" style="float:right;font-size:.6em" onclick="hostAbandon()">End game</button></div>`;
   return h;
 }
 
