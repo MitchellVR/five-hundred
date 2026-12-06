@@ -121,10 +121,23 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pstatus.go{color:#ffd54a;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.6}}
 .pmain{padding:0 12px 10px}
-.hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:14px 8px 18px}
-.hand .card{--cw:min(21vw,118px);cursor:pointer}
-.hand .card.sel{transform:translateY(-14%);box-shadow:0 0 0 4px #ffd54a,0 8px 16px rgba(0,0,0,.5)}
+.hand{--cw:min(46vw,230px);display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  padding:18px calc(50vw - var(--cw)/2) 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;cursor:grab;touch-action:pan-x}
+.hand::-webkit-scrollbar{display:none}
+.hand.dragging{cursor:grabbing;scroll-snap-type:none}
+.hand .card{--cw:inherit;width:var(--cw);scroll-snap-align:center;transform:scale(.8);opacity:.7;transition:transform .15s,opacity .15s,box-shadow .15s}
+.hand .card.center{transform:scale(1);opacity:1}
+.hand .card.sel{box-shadow:0 0 0 5px #ffd54a,0 10px 22px rgba(0,0,0,.6)}
 .hand .card.dim{filter:grayscale(.75) brightness(.55)}
+.handhint{text-align:center;font-size:12px;opacity:.6;margin-top:-6px}
+.strip{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:6px 10px 10px}
+.strip button{background:#fff;color:#111;padding:4px 6px;min-width:38px;font-size:15px;font-weight:800;border-radius:7px;line-height:1.1}
+.strip button.r{color:#c8102e}
+.strip button.cur{box-shadow:0 0 0 3px #ffd54a}
+.strip button.trumpc{background:#fff3c4}
+.strip button.dim{opacity:.35}
+.strip button.kit{outline:2px dashed #ffd54a}
+.undo{display:block;margin:6px auto 0;background:rgba(255,255,255,.14);color:#fff;font-size:15px}
 .actbar{position:sticky;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.55);display:flex;gap:8px;z-index:5}
 .actbar button{flex:1;font-size:18px;padding:14px}
 .names{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
@@ -134,7 +147,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bidgrid{display:grid;grid-template-columns:auto repeat(5,1fr);gap:5px;font-size:14px}
 .bidgrid .h{text-align:center;font-weight:800;font-size:20px}
 .bidgrid .n{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;padding:0 6px}
-.bidgrid button{padding:9px 2px;font-size:14px;background:rgba(255,255,255,.9);color:#111}
+.bidgrid button{padding:7px 2px;font-size:14px;background:rgba(255,255,255,.9);color:#111}
 .bidgrid button.on{background:#ffd54a;box-shadow:0 0 0 3px #fff}
 .bidgrid .red{color:#c8102e}
 .bidlog{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0;font-size:14px}
@@ -318,14 +331,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     if(G.phase!=='handover')return;
     G.dealer=nextSeat(G,G.dealer);G.note=null;startHand(G);
   }
+  // Left to right: ♠ ♣ ♦ ♥, low to high. With a trump suit, the left bower, right bower
+  // and joker sit at the high end of trump. With no trump picked (or No Trump), the joker goes last.
   function sortHand(hand,trump){
-    const t=trump&&trump!=='NT'?trump:null;
-    const order=t?[t,...{S:['H','C','D'],C:['D','S','H'],D:['S','H','C'],H:['C','D','S']}[t]]:['S','H','C','D'];
-    return hand.slice().sort((a,b)=>{
-      const ga=a.s==='JK'?-1:order.indexOf(effSuit(a,t)),gb=b.s==='JK'?-1:order.indexOf(effSuit(b,t));
-      if(ga!==gb)return ga-gb;
-      return power(b,t,effSuit(b,t))-power(a,t,effSuit(a,t));
-    });
+    const t=trump&&trump!=='NT'?trump:null,order=['S','C','D','H','JK'];
+    const g=c=>c.s==='JK'?(t?order.indexOf(t):4):order.indexOf(effSuit(c,t));
+    const pw=c=>c.s==='JK'?1000:power(c,t,effSuit(c,t));
+    return hand.slice().sort((a,b)=>g(a)-g(b)||pw(a)-pw(b));
   }
   root.E={SUITS,BID_SUITS,SYM,bidValue,makeDeck,newGame,startHand,bid,discard,play,legal,finishTrick,nextHand,
     effSuit,power,teamOf,teamSeats,teamCount,sortHand,trickWinner};
@@ -477,16 +489,17 @@ function onMsg(id,m){
     case 'leave':if(!G){H.seats=H.seats.filter(x=>x.name!==name);me.seat=null;}break;
     case 'shuffle':if(!G)shuffleSeats();break;
     case 'start':startGame();break;
-    case 'bid':E.bid(G,seat,m.bid);break;
-    case 'discard':E.discard(G,seat,m.ids);break;
-    case 'play':E.play(G,seat,m.id,m.jokerSuit);if(G.phase==='trick')scheduleTrick();break;
-    case 'next':if(G&&G.phase==='handover')E.nextHand(G);break;
+    case 'bid':{const snap=JSON.stringify(G);E.bid(G,seat,m.bid);H.undo={seat,snap};break;}
+    case 'undo':if(H.undo&&H.undo.seat===seat&&G&&(G.phase==='bidding'||G.phase==='kitty')){H.G=JSON.parse(H.undo.snap);H.undo=null;}break;
+    case 'discard':E.discard(G,seat,m.ids);H.undo=null;break;
+    case 'play':E.play(G,seat,m.id,m.jokerSuit);H.undo=null;if(G.phase==='trick')scheduleTrick();break;
+    case 'next':if(G&&G.phase==='handover'){E.nextHand(G);H.undo=null;}break;
     case 'lobby':if(G&&G.phase==='gameover')H.G=null;break;
   }
   update();
 }
 function shuffleSeats(){const a=H.seats;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
-function startGame(){if(H.G||H.seats.length<3)return;H.G=E.newGame(H.seats.map(s=>s.name));}
+function startGame(){if(H.G||H.seats.length<3)return;H.G=E.newGame(H.seats.map(s=>s.name));H.undo=null;}
 function scheduleTrick(){clearTimeout(trickTimer);trickTimer=setTimeout(()=>{if(H.G&&H.G.phase==='trick'){E.finishTrick(H.G);update();}},2000);}
 function publicGame(G){
   if(!G)return null;
@@ -501,7 +514,8 @@ function sendTo(id){
     game:publicGame(G),
     hand:G&&seat>=0?G.hands[seat]:[],
     legal:G&&seat>=0?E.legal(G,seat):[],
-    kittyIds:G&&seat>=0&&G.contract&&G.contract.seat===seat?G.kittyIds:[]});
+    kittyIds:G&&seat>=0&&G.contract&&G.contract.seat===seat?G.kittyIds:[],
+    canUndo:!!(G&&H.undo&&H.undo.seat===seat&&(G.phase==='bidding'||G.phase==='kitty'))});
 }
 function update(){hostSave();for(const id of conns.keys())sendTo(id);renderHost();}
 
@@ -541,7 +555,7 @@ function kick(name){H.seats=H.seats.filter(s=>s.name!==name);for(const c of conn
 function hostAct(a){if(a==='shuffle')shuffleSeats();if(a==='start')startGame();update();}
 function newTable(){if(!confirmNew())return;H={code:newCode(),seats:[],G:null};conns.clear();startPeer();update();}
 function confirmNew(){return !H.seats.length||window.confirm('Start a new table? Everyone will need to scan again.');}
-function hostNext(){if(H.G.phase==='handover')E.nextHand(H.G);else if(H.G.phase==='gameover')H.G=null;update();}
+function hostNext(){H.undo=null;if(H.G.phase==='handover')E.nextHand(H.G);else if(H.G.phase==='gameover')H.G=null;update();}
 function hostAbandon(){if(window.confirm('End this game and go back to the lobby?')){H.G=null;update();}}
 
 function positions(np){return np===4?['bottom','left','top','right']:['bottom','left','right'];}
@@ -667,10 +681,14 @@ function renderPhone(){
   if(G.note&&G.phase==='bidding')h+=`<div class="box">${esc(G.note)}</div>`;
   let act='';
   const trump=G.contract?G.contract.s:null;
-  const hand=E.sortHand(S.hand,trump);
+  // While bidding, sort around the suit you're looking at (or your own last bid) so the bowers jump into place
+  const myBid=G.bids&&G.bids[seat]&&G.bids[seat]!=='pass'?G.bids[seat]:null;
+  const sortSuit=trump||(P.pendingBid&&P.pendingBid.s)||(myBid&&myBid.s)||null;
+  const hand=E.sortHand(S.hand,sortSuit);
   if(G.phase==='bidding'){
     if(G.bidLog.length)h+='<div class="bidlog">'+G.bidLog.map(b=>`<span>${esc(G.players[b.seat])}: ${b.pass?'Pass':bidHTML(b)}</span>`).join('')+'</div>';
     if(myTurn){
+      if(myBid&&G.high&&G.high.seat!==seat)h+=`<div class="center" style="font-weight:800;color:#ffd54a;margin-bottom:6px">${esc(G.players[G.high.seat])} bid ${bidHTML(G.high)} — raise or pass</div>`;
       const min=G.high?G.high.value:0;
       h+='<div class="bidgrid"><div></div>'+E.BID_SUITS.map(s=>`<div class="h">${suitSpan(s)}</div>`).join('');
       for(let n=6;n<=10;n++){
@@ -683,7 +701,7 @@ function renderPhone(){
       act=`<button class="ghost" onclick="send({t:'bid',bid:'pass'})">Pass</button><button ${P.pendingBid?'':'disabled'} onclick="send({t:'bid',bid:P.pendingBid})">${P.pendingBid?(P.pendingBid.inkle?'':'Bid ')+bidHTML(P.pendingBid):'Pick a bid'}</button>`;
     }
   }else if(G.phase==='kitty'&&myTurn){
-    h+=`<div class="box">You won the bid at <b>${bidHTML(G.contract)}</b>. The kitty’s 3 cards are marked with a gold dot. Tap 3 cards to bury.</div>`;
+    h+=`<div class="box">You won the bid at <b>${bidHTML(G.contract)}</b>. Kitty cards have a gold dot. Pick 3 to bury.</div>`;
     act=`<button ${P.sel.length===3?'':'disabled'} onclick="send({t:'discard',ids:P.sel})">Bury ${P.sel.length}/3</button>`;
   }else if(G.phase==='play'||G.phase==='trick'){
     const tr=G.trick.length?G.trick:[];
@@ -693,27 +711,71 @@ function renderPhone(){
       const c=S.hand.find(x=>x.id===P.sel[0]);
       const needSuit=c&&c.s==='JK'&&!G.trick.length&&trump==='NT';
       if(needSuit)h+='<div class="center small" style="margin-top:8px">Joker leads — name the suit:</div><div class="suitpick">'+E.SUITS.map(s=>`<button class="${P.jokerSuit===s?'on':''}" onclick="P.jokerSuit='${s}';renderPhone()">${suitSpan(s)}</button>`).join('')+'</div>';
-      act=`<button ${needSuit&&!P.jokerSuit?'disabled':''} onclick="playSel()">Play it ▶</button>`;
+      act=`<button ${needSuit&&!P.jokerSuit?'disabled':''} onclick="playSel()">Play ${c?rankLabel(c.r)+(c.s==='JK'?'':' '+E.SYM[c.s]):''} ▶</button>`;
     }
   }
+  if(S.canUndo)h+=`<button class="undo" onclick="send({t:'undo'})">↩ Undo my bid</button>`;
   h+='</div>';
-  // hand
-  const legal=new Set(S.legal);
-  h+='<div class="hand">'+hand.map(c=>{
-    const sel=P.sel.includes(c.id),dim=G.phase==='play'&&myTurn&&!legal.has(c.id);
-    const k=S.kittyIds&&S.kittyIds.includes(c.id)&&G.phase==='kitty'?' kit':'';
-    return cardHTML(c,(sel?'sel':'')+(dim?' dim':'')+k).replace('class="card','onclick="tapCard(\''+c.id+'\')" class="card');
-  }).join('')+'</div>';
+  // hand: swipe carousel + overview strip
+  const legal=new Set(S.legal),kit=new Set(G.phase==='kitty'?S.kittyIds||[]:[]);
+  const dimOf=c=>G.phase==='play'&&myTurn&&!legal.has(c.id);
+  if(hand.length){
+    if(!hand.some(c=>c.id===P.centerId)){
+      const firstLegal=G.phase==='play'&&myTurn?hand.find(c=>legal.has(c.id)):null;
+      P.centerId=(firstLegal||hand[Math.floor((hand.length-1)/2)]).id;
+    }
+    h+='<div class="hand" style="position:relative">'+hand.map(c=>{
+      const cls=(P.sel.includes(c.id)?'sel':'')+(dimOf(c)?' dim':'')+(kit.has(c.id)?' kit':'')+(c.id===P.centerId?' center':'');
+      return cardHTML(c,cls).replace('class="card','onclick="tapCard(\''+c.id+'\')" class="card');
+    }).join('')+'</div><div class="handhint">‹ drag to see your cards ›</div>';
+    h+='<div class="strip">'+hand.map(c=>{
+      const t=sortSuit&&sortSuit!=='NT'&&(c.s==='JK'||E.effSuit(c,sortSuit)===sortSuit);
+      const cls=(isRed(c.s)?'r':'')+(t?' trumpc':'')+(dimOf(c)?' dim':'')+(kit.has(c.id)?' kit':'')+(c.id===P.centerId?' cur':'');
+      return `<button class="${cls}" data-chip="${c.id}" onclick="centerCard('${c.id}',true)">${c.s==='JK'?'🃏':rankLabel(c.r)+E.SYM[c.s]}</button>`;
+    }).join('')+'</div>';
+  }
   if(G.phase==='handover'||G.phase==='gameover'){
     act=`<button onclick="send({t:'${G.phase==='gameover'?'lobby':'next'}'})">${G.phase==='gameover'?'Back to lobby':'Next hand ▶'}</button>`;
     h=h.replace('<div class="pmain">','<div class="pmain"><div class="box">'+resultHTML(G)+'</div>');
   }
   if(act)h+=`<div class="actbar">${act}</div>`;
+  const oldWrap=document.querySelector('.hand'),keepLeft=oldWrap?oldWrap.scrollLeft:null;
   app.innerHTML=h+'</div>';
   // gold dot on kitty cards
   document.querySelectorAll('.card.kit').forEach(el=>{el.insertAdjacentHTML('beforeend','<div class="jsuit" style="width:1em;height:1em;font-size:1em"></div>');});
+  setupHand(keepLeft);
+}
+
+/* ---- swipe carousel ---- */
+let dragMoved=false;
+function setupHand(keepLeft){
+  const w=document.querySelector('.hand');if(!w)return;
+  if(keepLeft!==null&&keepLeft!==undefined&&w.querySelector(`[data-id="${P.centerId}"]`))w.scrollLeft=keepLeft;
+  centerCard(P.centerId,false);
+  let raf=0;w.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(markCenter);},{passive:true});
+  // mouse drag (touch screens scroll natively)
+  w.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;handDown={x:e.clientX,left:w.scrollLeft};dragMoved=false;w.classList.add('dragging');});
+}
+let handDown=null;
+window.addEventListener('pointermove',e=>{const w=document.querySelector('.hand');if(!handDown||!w)return;const dx=e.clientX-handDown.x;if(Math.abs(dx)>5)dragMoved=true;w.scrollLeft=handDown.left-dx;});
+window.addEventListener('pointerup',()=>{const w=document.querySelector('.hand');if(!handDown)return;handDown=null;if(!w)return;w.classList.remove('dragging');markCenter();centerCard(P.centerId,true);});
+function centerCard(id,smooth){
+  const w=document.querySelector('.hand'),el=w&&w.querySelector(`[data-id="${id}"]`);if(!el)return;
+  w.scrollTo({left:el.offsetLeft-(w.clientWidth-el.offsetWidth)/2,behavior:smooth?'smooth':'auto'});
+  if(!smooth){P.centerId=id;markCenter();}
+}
+function markCenter(){
+  const w=document.querySelector('.hand');if(!w)return;
+  const mid=w.scrollLeft+w.clientWidth/2;let best=null,bd=1e9;
+  w.querySelectorAll('.card').forEach(el=>{const d=Math.abs(el.offsetLeft+el.offsetWidth/2-mid);if(d<bd){bd=d;best=el;}});
+  if(!best)return;
+  P.centerId=best.dataset.id;
+  w.querySelectorAll('.card').forEach(el=>el.classList.toggle('center',el===best));
+  document.querySelectorAll('.strip button').forEach(b=>b.classList.toggle('cur',b.dataset.chip===P.centerId));
 }
 function tapCard(id){
+  if(dragMoved){dragMoved=false;return;}
+  if(id!==P.centerId){centerCard(id,true);return;} // first tap brings a side card to the middle
   const S=P.state,G=S.game;if(!G||G.turn!==S.seat)return;
   if(G.phase==='kitty'){
     if(P.sel.includes(id))P.sel=P.sel.filter(x=>x!==id);else if(P.sel.length<3)P.sel.push(id);
