@@ -59,7 +59,8 @@ button:disabled{opacity:.3;cursor:default}
 .hbtn{background:rgba(255,255,255,.14);color:#fff;font-size:clamp(14px,1.3vw,26px);padding:.3em .6em}
 .lobby{--f:clamp(15px,1.35vw,27px);font-size:var(--f);display:flex;flex-direction:column;gap:1em;padding:1em clamp(10px,2vw,40px) 2em}
 .lobby h2{margin:0 0 .4em;font-size:1.05em;color:var(--gold);font-weight:800}
-.warn{background:#b3261e;color:#fff;padding:.5em .9em;border-radius:.5em}
+.warn{background:#b3261e;color:#fff;padding:.5em .9em;border-radius:.5em}.warn.good{background:#2e7d32}
+.invite{font-size:1.05em;padding:.5em 1.1em;background:#fff;color:#123d26}
 .hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5em}
 .hero .step{font-size:clamp(26px,3vw,56px);font-weight:900;color:var(--gold);animation:bobs 1.2s infinite}
 @keyframes bobs{50%{transform:translateY(6px)}}
@@ -169,14 +170,22 @@ button:disabled{opacity:.3;cursor:default}
 .srow{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}.srow span{overflow:hidden;text-overflow:ellipsis}
 .srow b{color:var(--gold);font-size:1.2em}
 .sct{margin-top:3px;font-weight:700;color:#ddd;font-size:.9em}.sct b{color:var(--gold)}
+.scc{margin-top:3px;font-size:.92em}.scc b{color:var(--gold)}
 .slt{margin-top:4px;font-size:.86em;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .slt i{font-style:normal;background:#fff;color:#111;border-radius:6px;padding:0 4px;font-weight:800;white-space:nowrap}
 .slt i.w{box-shadow:0 0 0 2px #ffd54a}.slt i .red{color:#c8102e}
+#r-big{display:none}
+.bb{margin-top:6px;background:rgba(0,0,0,.32);border-radius:12px;padding:6px 10px 8px;text-align:center}
+.bb small{display:block;opacity:.75;font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.bb b{display:block;font-size:clamp(36px,6.4vw,64px);line-height:1.05;color:#fff;white-space:nowrap}
+.bb>span{font-weight:800;font-size:17px;color:var(--gold)}
 .pcenter{grid-area:center;position:relative;min-height:0;container-type:size}
 #r-center{position:absolute;inset:0}
 .mini{grid-area:mini;position:relative;width:18em;height:14em;font-size:10px;flex:none}
 @media (min-aspect-ratio:13/10){#r-mid{grid-template-columns:minmax(180px,24%) minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);grid-template-areas:"score center mini"}
-  .talk{position:static;width:auto;max-width:none;margin-top:6px}}
+  .talk{position:static;width:auto;max-width:none;margin-top:6px}
+  #r-big{display:block}#r-status{height:32px;line-height:32px;font-size:22px}#r-status .tw{font-size:20px}}
+@media (min-height:601px){#r-status{height:32px;line-height:32px;font-size:21px}#r-status .tw{font-size:19px}}
 .mini .felt{position:absolute;left:3.8em;right:3.8em;top:4em;bottom:3em;border-radius:50%;background:radial-gradient(#2f8a52,#17532f);border:.3em solid #6b4423;box-shadow:inset 0 0 1em #000,0 .3em .8em rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
 .mblind{display:flex}.mblind span{width:.7em;height:1em;margin-left:-.2em;border-radius:.1em;background:#7a1f2b;border:1px solid var(--gold)}
 .ms{position:absolute;text-align:center;width:6.4em;line-height:1.1}
@@ -205,7 +214,7 @@ button:disabled{opacity:.3;cursor:default}
 .fan .card{--cw:inherit;position:absolute;bottom:4px;transform-origin:50% 100%;transition:transform .1s;will-change:transform;cursor:pointer}
 .fan .card.focus{box-shadow:0 0 0 3px #fff,0 8px 18px rgba(0,0,0,.6)}
 .fan .card.armed{box-shadow:0 0 0 4px #ffd54a,0 8px 18px rgba(0,0,0,.6)}
-.fan .card.dim{filter:grayscale(.8) brightness(.5)}
+.fan .card.dim{filter:grayscale(.35) brightness(.62)}
 .fan .card.bury::after{content:'✕';position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-start;padding:0 0 .2em .12em;font-size:2.6em;color:#ffd54a;font-weight:900;z-index:5;background:rgba(0,0,0,.6);text-shadow:0 0 .2em #000}
 .fan .card.dealt{animation:dealin .32s ease-out backwards}
 @keyframes dealin{from{translate:0 -70vh;rotate:-25deg;opacity:0}}
@@ -329,7 +338,7 @@ button:disabled{opacity:.3;cursor:default}
     G.phase='cut';G.turn=(G.dealer-1+G.np)%G.np;
     G.bids=Array(G.np).fill(null);G.passed=Array(G.np).fill(false);
     G.high=null;G.inkle=null;G.inkled=Array(G.np).fill(false);G.contract=null;
-    G.trick=[];G.tricks=Array(G.np).fill(0);G.lastTrick=null;G.result=null;G.trickWinner=null;G.bidLog=[];G.out=-1;
+    G.trick=[];G.gone=[];G.tricks=Array(G.np).fill(0);G.lastTrick=null;G.result=null;G.trickWinner=null;G.bidLog=[];G.out=-1;
   }
   function cut(G,seat,at){
     if(G.phase!=='cut')err('Too late to cut');
@@ -362,7 +371,6 @@ button:disabled{opacity:.3;cursor:default}
       const v=bidValue(n,s);
       if(n===6){ // a 6 is an inkle — a hint to your partner, not a contract
         if(G.high)err('Too late to inkle — bidding has started');
-        if(G.inkled[seat])err('You already inkled');
         if(G.inkle&&v<=G.inkle.value)err('Your inkle has to outrank '+SYM[G.inkle.s]);
         G.inkle={seat,s,value:v};G.inkled[seat]=true;G.bids[seat]={n,s,inkle:true};G.bidLog.push({seat,n,s,inkle:true});
       }else{
@@ -370,13 +378,11 @@ button:disabled{opacity:.3;cursor:default}
         G.high={seat,n,s,value:v};G.bids[seat]={n,s};G.bidLog.push({seat,n,s});
       }
     }
-    const active=[];for(let i=0;i<G.np;i++)if(!G.passed[i])active.push(i);
-    if(!G.high&&active.length===0){ // nobody went past an inkle
-      if(!G.rules.fourHands)G.dealer=nextSeat(G,G.dealer);
-      G.handNo--;startHand(G);G.note='Nobody bid — redeal';return;
-    }
-    if(G.high&&active.length===1&&active[0]===G.high.seat){beginBlind(G);return;}
-    let t=nextSeat(G,seat);while(G.passed[t])t=nextSeat(G,t);G.turn=t;
+    // One time around the table, dealer last. Everybody gets exactly one turn.
+    if(G.bidLog.length<G.np){G.turn=nextSeat(G,seat);return;}
+    if(G.high){beginBlind(G);return;}
+    if(!G.rules.fourHands)G.dealer=nextSeat(G,G.dealer); // nobody went past an inkle
+    G.handNo--;startHand(G);G.note='Nobody bid — redeal';
   }
   function beginBlind(G){
     const h=G.high;
@@ -428,7 +434,7 @@ button:disabled{opacity:.3;cursor:default}
   function finishTrick(G){
     if(G.phase!=='trick')return;
     const w=G.trickWinner,c=G.contract;
-    G.tricks[w]++;G.lastTrick={cards:G.trick,winner:w};G.trick=[];G.trickWinner=null;
+    G.tricks[w]++;G.lastTrick={cards:G.trick,winner:w};(G.gone=G.gone||[]).push(...G.trick.map(p=>p.card));G.trick=[];G.trickWinner=null;
     const done=G.hands.every((h,s)=>s===G.out||!h.length)||(c.nullo&&w===c.seat);
     if(done)scoreHand(G);else{G.phase='play';G.turn=w;}
   }
@@ -484,7 +490,7 @@ button:disabled{opacity:.3;cursor:default}
 <script id="bots">
 (function(root){
   const E=root.E;
-  const HELP4=3.4,HELP3=2.8;
+  const HELP4=3.2,HELP3=2.6;
   const isTrumpC=(c,tr)=>c.s==='JK'||(!!tr&&tr!=='NT'&&E.effSuit(c,tr)===tr);
   // rough count of the tricks this hand takes with s as trump
   function estimate(hand,s){
@@ -505,7 +511,9 @@ button:disabled{opacity:.3;cursor:default}
     let best=null;
     for(const s of E.SUITS){const e=estimate(h,s)+(pInk.includes(s)?1:0);if(!best||e>best.e)best={s,e};}
     const help=(root.BOT_HELP&&root.BOT_HELP[G.np])||(G.np===4?HELP4:HELP3),can=Math.min(10,Math.floor(best.e+help)); // partner + the 5-card blind
-    for(let n=7;n<=can;n++){const v=E.bidValue(n,best.s);if(!G.high||v>G.high.value)return{n,s:best.s};}
+    let need=7;while(need<=10&&G.high&&E.bidValue(need,best.s)<=G.high.value)need++;      // the least that tops the table
+    const style=root.BOT_STYLE||'B';
+    if(need<=can)return{n:style==='A'?need:style==='C'?Math.max(need,can-1):can,s:best.s}; // one bid each: bid the hand's worth
     if(G.rules.nullo&&(!G.high||E.NULLO>G.high.value)){
       const big=h.filter(c=>c.s==='JK'||c.r>=12).length,low=h.filter(c=>c.s!=='JK'&&c.r<=8).length;
       const mid=h.filter(c=>c.s!=='JK'&&c.r>=10).length;
@@ -728,11 +736,20 @@ function soundsFor(a,b,meSeat){
 /* ============================ TABLE (this device runs the game) ============================ */
 let H=null,peer=null,hostError='',flashMsg='',JOINMODE=false,TALKNOW=null;
 const conns=new Map(); // connection id -> {conn, seat:name|null}
-const OPTS={fourHands:false,nullo:false,backDoor:true,walkOut:false,talk:true,dealAnim:true};
+const OPTS={fourHands:false,nullo:false,backDoor:true,walkOut:false,talk:true,dealAnim:true,counter:false};
 const RULE_KEYS=['fourHands','nullo','backDoor','walkOut'];
 function ruleOpts(){const r={};RULE_KEYS.forEach(k=>r[k]=!!H.opts[k]);return r;}
 function newCode(){return String(1000+Math.floor(Math.random()*9000));}
 function joinURL(){return siteURL()+'?join='+H.code;}
+// Invite: opens the phone's share sheet (text message, email…) with a link straight to this table; copies the link if there's no share sheet.
+async function invite(){
+  const code=JOINMODE?(P.state&&P.state.code)||P.code:H.code,url=siteURL()+'?join='+code;
+  const say=m=>JOINMODE?flash(m):hostFlash(m);
+  try{if(navigator.share){await navigator.share({title:'500 — Mitchell & Friends',text:'Pull up a chair — 500, table '+code,url});return;}}
+  catch(e){if(e&&e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(url);say('✓ Link copied — paste it into a text message');}
+  catch(e){say('Send them this link: '+url);}
+}
 function hostSave(){lsSet(SAVE_KEY,JSON.stringify({...H,saved:Date.now()}));}
 function hostLoad(){
   try{const s=JSON.parse(lsGet(SAVE_KEY)||'null');
@@ -913,16 +930,17 @@ function hostNext(){H.undo=null;if(H.G.phase==='handover')E.nextHand(H.G);else i
 let botTimer=null,botKey='';
 function botTick(){
   const G=H.G;
-  if(!G||!['cut','bidding','blind','play'].includes(G.phase)||!isBot(G.players[G.turn])){clearTimeout(botTimer);botKey='';return;}
+  const last=!!G&&G.phase==='play'&&G.hands[G.turn].length===1; // a player's last card lays itself, person or computer
+  if(!G||!['cut','bidding','blind','play'].includes(G.phase)||(!isBot(G.players[G.turn])&&!last)){clearTimeout(botTimer);botKey='';return;}
   const keyOf=g=>[g.handNo,g.phase,g.turn,g.trick.length,g.bidLog.length,g.played].join('|'),key=keyOf(G);
   if(key===botKey)return;
   clearTimeout(botTimer);botKey=key;
-  const ms=G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:1200+Math.random()*800;
+  const ms=(last?650:G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:1200+Math.random()*800)*(window.FAST?.04:1);
   botTimer=setTimeout(()=>{
     const g=H.G;if(!g||botKey!==key||keyOf(g)!==key)return;
     botKey='';
     const seat=g.turn,name=g.players[seat];
-    try{const r=BOT.move(g,seat);if(r.kind==='bid')bidTalk(g,seat,name,r);}
+    try{if(!isBot(name))BOT.fallback(g,seat);else{const r=BOT.move(g,seat);if(r.kind==='bid')bidTalk(g,seat,name,r);}}
     catch(e){console.error('bot',e);try{BOT.fallback(g,seat);}catch(e2){console.error(e2);}}
     H.undo=null;update();
   },ms);
@@ -978,7 +996,8 @@ function optsHTML(o,fn){
     optRow(o,'backDoor','Out the back door','A team that hits −500 loses.',fn)+
     optRow(o,'walkOut','Walking out','On: 500 wins even on points from setting them. Off: you have to bid out.',fn)+
     optRow(o,'talk','Table talk','Computer players drop sly hints.',fn)+
-    optRow(o,'dealAnim','Show the deal','A quick deal before each hand.',fn)+'</div>';
+    optRow(o,'dealAnim','Show the deal','A quick deal before each hand.',fn)+
+    optRow(o,'counter','Card counter','Shows how many trump have been played and how many are still out.',fn)+'</div>';
 }
 function menuHTML(){
   if(!P.menu)return '';
@@ -989,7 +1008,7 @@ function menuHTML(){
     h+=`<button onclick="tableReset('lobby')">🏠 Back to the lobby<small>change players, partners or house rules</small></button>`+
        `<button onclick="tableReset('all')">🧹 Clear the table<small>everybody stands up</small></button>`;
   }
-  h+=optRow(o,'talk','Table talk','',fn)+optRow(o,'dealAnim','Show the deal','',fn);
+  h+=optRow(o,'talk','Table talk','',fn)+optRow(o,'dealAnim','Show the deal','',fn)+optRow(o,'counter','Card counter','',fn);
   h+=`<button class="ghost" onclick="goHome()">🚪 Leave this table</button><button class="ghost" onclick="toggleMenu()">Close</button></div>`;
   return h;
 }
@@ -1013,15 +1032,15 @@ function hostLobby(){
   const site=siteURL().replace(/^https?:\/\//,'').replace(/\/$/,'');
   let h='<div class="lobby">';
   if(!/^https?:$/.test(location.protocol))h+='<div class="warn">This page is open from a file, so phones can’t reach it. Use its web address instead.</div>';
-  if(flashMsg)h+=`<div class="warn">${esc(flashMsg)}</div>`;
+  if(flashMsg)h+=`<div class="warn ${flashMsg[0]==='✓'?'good':''}">${esc(flashMsg)}</div>`;
   h+='<div class="hero">';
   if(humans){
     h+=`<div class="who">${mine?`${CHAR[mine]} You’re <b>${esc(mine)}</b>.`:`${n} at the table.`}</div>`+
        `<button class="bigstart pulse" onclick="startNow()">▶ START GAME</button>`+
        `<small>${n<4?'The computer fills the empty chairs. Partners sit across from each other.':'Everybody’s here. Partners sit across from each other.'}</small>`;
     if(n===3)h+=`<button class="ghost" onclick="startNow(true)">Deal 3-handed instead</button>`;
-  }else h+='<div class="step">👇 Tap your card to sit down</div><small>Friends on their own phones: tap “Join a table” and type the code.</small>';
-  h+='</div>';
+  }else h+='<div class="step">👇 Tap your card to sit down</div>';
+  h+=`<button class="invite" onclick="invite()">📨 Invite friends — table ${esc(H.code)}</button></div>`;
   h+='<div class="showcase" id="showcase">'+ROSTER.map(nm=>{
     const st=H.seats.find(x=>x.name===nm);
     const badge=st?`<div class="tbadge">${mine===nm?'🖐':st.kind==='bot'?'🤖':'📱'}</div>`:'';
@@ -1036,7 +1055,7 @@ function hostLobby(){
   });
   h+=`</div><div class="small" style="margin-top:.5em">Gold pair vs. blue pair.</div><div class="acts"><button class="ghost" onclick="shuffleSeats();update()" ${n<2?'disabled':''}>🔀 Pick partners for us</button><button class="ghost" onclick="tableReset('all')">🧹 Clear the table</button></div></div>`;
   h+='<div><h2>House rules</h2>'+optsHTML(H.opts,'hostOpt')+'</div>';
-  h+=`<div class="joinbox"><h2>Friends join</h2><div class="qr" id="qr"></div>Go to <div class="site">${esc(site)}</div>tap <b>Join a table</b>, type <div class="code" style="font-size:2.2em">${esc(H.code)}</div>${hostError?`<div class="small" style="color:#ff8a80">${esc(hostError)}</div>`:''}</div>`;
+  h+=`<div class="joinbox"><h2>Friends join</h2><div class="qr" id="qr" onclick="invite()" style="cursor:pointer"></div><button onclick="invite()" style="margin:.2em 0 .6em">📨 Share the link</button><div class="small">Tap the QR code or the button to text a link. Or they can</div>go to <div class="site">${esc(site)}</div>tap <b>Join a table</b>, type <div class="code" style="font-size:2.2em">${esc(H.code)}</div>${hostError?`<div class="small" style="color:#ff8a80">${esc(hostError)}</div>`:''}</div>`;
   return h+'</div></div>';
 }
 function hostPartner(name){const lc=conns.get('local');if(lc&&lc.seat){setPartner(lc.seat,name);update();}}
@@ -1060,7 +1079,7 @@ function positions(np){return np===4?['bottom','left','top','right']:['bottom','
 function hostTable(G){
   const pos=positions(G.np);
   let h='<div class="table dk">';
-  h+=`<div class="contract"><div class="tvscores">${G.scores.map((s,t)=>`<div><span>${esc(teamName(G,t))}</span><b class="${s<0?'neg':''}">${s}</b></div>`).join('')}</div>${contractLine(G)}</div>`;
+  h+=`<div class="contract"><div class="tvscores">${G.scores.map((s,t)=>`<div><span>${esc(teamName(G,t))}</span><b class="${s<0?'neg':''}">${s}</b></div>`).join('')}</div>${contractLine(G)}${H.opts.counter?countLine(G,[]):''}</div>`;
   if(G.lastTrick&&G.phase!=='trick')h+=`<div class="lasttrick">Last trick — ${esc(G.players[G.lastTrick.winner])}<div class="row">${G.lastTrick.cards.map(p=>cardHTML(p.card)).join('')}</div></div>`;
   G.players.forEach((name,s)=>{
     const st=H.seats.find(x=>x.name===name),n=G.hands[s].length,b=G.bids[s],bot=st&&st.kind==='bot';
@@ -1217,7 +1236,7 @@ function renderPhone(){
 }
 function simpleScreen(S,G,me){
   let h=`<div class="phone scroll"><div class="pbar">${barInner(me)}</div>${menuHTML()}`;
-  if(P.msg)h+=`<div class="box" style="background:#b3261e;margin:8px 12px">${esc(P.msg)}</div>`;
+  if(P.msg)h+=`<div class="box" style="background:${P.msg[0]==='✓'?'#2e7d32':'#b3261e'};margin:8px 12px">${esc(P.msg)}</div>`;
   if(!S){
     if(P.notFound)h+=`<div class="pstatus">No table with code ${esc(P.code)}</div><div class="pmain center"><div class="box">Check the code on your friend’s screen. His game has to be open.</div>`+
       `<p><button class="bigstart" onclick="location.reload()">Try again</button></p><p><button class="ghost" onclick="goHome()">Back</button></p></div>`;
@@ -1241,22 +1260,31 @@ function simpleScreen(S,G,me){
       h+=`<div class="prow"><span>${i%2?'🔵':'🟡'} ${nm?CHAR[nm]+' '+esc(nm)+(nm===me?' (you)':'')+(st.kind==='bot'?' 🤖':st.online?'':' · offline'):'<i style="opacity:.6">open chair — computer</i>'}</span>`+
         (nm&&nm!==me&&myIdx%2!==i%2?`<button onclick="send({t:'partner',name:'${nm}'})">🤝 Be my partner</button>`:'')+'</div>';
     });
-    h+=`<div class="small">🟡 pair vs 🔵 pair. Partners sit across from each other.</div><p><button class="ghost" onclick="send({t:'shuffle'})">🔀 Pick partners for us</button></p></div>`;
+    h+=`<div class="small">🟡 pair vs 🔵 pair. Partners sit across from each other.</div><p><button class="ghost" onclick="send({t:'shuffle'})">🔀 Pick partners for us</button> <button onclick="invite()">📨 Invite a friend</button></p></div>`;
     h+='<div class="box" style="text-align:left"><h3 class="center">House rules</h3>'+optsHTML(S.opts,'setOpt')+'</div>';
     h+=`<p class="center"><button class="ghost" onclick="forgetName()">That’s not me</button></p></div>`;
   }else h+=`<div class="pstatus">${esc(statusText(G,-1))}</div><p class="center small">You’re watching this game.</p>`;
   app.innerHTML=h+'</div>';P.screen='simple';P.cache={};
 }
 const SKELETON='<div class="phone"><div class="pbar" id="r-bar"></div><div id="r-menu"></div><div id="r-voice"></div>'+
-  '<div id="r-mid"><div class="scol"><div class="sbox dk" id="r-score"></div><div id="r-talk"></div></div><div class="pcenter"><div id="r-center" class="dk"></div><div id="r-toast"></div></div><div class="mini" id="r-mini"></div></div>'+
+  '<div id="r-mid"><div class="scol"><div class="sbox dk" id="r-score"></div><div id="r-big" class="dk"></div><div id="r-talk"></div></div><div class="pcenter"><div id="r-center" class="dk"></div><div id="r-toast"></div></div><div class="mini" id="r-mini"></div></div>'+
   '<div id="r-status" class="dk"></div><div id="r-hand"><div class="fan" id="r-fan"></div></div><div id="r-act"></div></div>';
 function region(id,html){if(P.cache[id]===html)return;const el=document.getElementById(id);if(!el)return;el.innerHTML=html;P.cache[id]=html;}
 function relPos(G,s,me){const r=(s-me+G.np)%G.np;return(G.np===4?['bottom','left','top','right']:['bottom','left','right'])[r];}
 const chipText=c=>c.s==='JK'?'🃏':`<span class="${isRed(c.s)?'red':''}">${rankLabel(c.r)}${E.SYM[c.s]}</span>`;
-function scoreBox(G,me){
+// the card counter: how many trump are gone, how many are still out — never which ones
+function countLine(G,hand){
+  const c=G.contract;if(!c||!['play','trick'].includes(G.phase))return '';
+  const seen=(G.gone||[]).concat(G.trick.map(p=>p.card));
+  if(c.s==='NT'){const p=seen.some(x=>x.s==='JK'),m=hand.some(x=>x.s==='JK');return `<div class="scc">🃏 Joker: <b>${p?'played':m?'in your hand':'still out'}</b></div>`;}
+  const isT=x=>x.s==='JK'||E.effSuit(x,c.s)===c.s;
+  const total=E.makeDeck(G.np).filter(isT).length,played=seen.filter(isT).length,mine=hand.filter(isT).length;
+  return `<div class="scc">${suitSpan(c.s)} trump: <b>${played}</b> played · <b>${total-played-mine}</b> out${mine?` · <b>${mine}</b> yours`:''}</div>`;
+}
+function scoreBox(G,me,count){
   const myT=E.teamOf(G,me),ts=[myT];for(let t=0;t<G.scores.length;t++)if(t!==myT)ts.push(t);
   let h=ts.map(t=>`<div class="srow"><span>${t===myT?'★ ':''}${esc(teamName(G,t))}</span><b class="${G.scores[t]<0?'neg':''}">${G.scores[t]}</b></div>`).join('');
-  h+=`<div class="sct">${contractLine(G)}</div>`;
+  h+=`<div class="sct">${contractLine(G)}</div>`+(count||'');
   if(G.lastTrick)h+=`<div class="slt">Last:${G.lastTrick.cards.map(p=>`<i class="${p.seat===G.lastTrick.winner?'w':''}">${CHAR[G.players[p.seat]]}${chipText(p.card)}</i>`).join('')}</div>`;
   return h;
 }
@@ -1293,7 +1321,7 @@ function gameScreen(S,G,me,seat){
   const myBid=mb&&mb!=='pass'&&!mb.nullo?mb:null;
   const sortSuit=trump||(pb&&!pb.nullo&&pb.s)||(myBid&&myBid.s)||null;
   let hand=E.sortHand(S.hand,sortSuit);
-  const hk=G.handNo+'|'+G.played;if(P.jokerHand!==hk){P.jokerHand=hk;P.jokerAt=null;}
+  const hk=G.handNo+'|'+G.played;if(P.jokerHand!==hk){P.jokerHand=hk;P.jokerAt=null;P.userFocus=null;}
   const jk=hand.find(c=>c.s==='JK');
   if(jk&&P.jokerAt!==null){hand=hand.filter(c=>c!==jk);hand.splice(Math.max(0,Math.min(P.jokerAt,hand.length)),0,jk);} // the joker sits wherever you put it
   const legal=new Set(S.legal),kit=new Set(S.blindIds||[]);
@@ -1323,7 +1351,7 @@ function gameScreen(S,G,me,seat){
       act=`<button class="ghost" onclick="send({t:'bid',bid:'pass'})">Pass</button>`+
         (G.rules.nullo?`<button class="${pb&&pb.nullo?'picked':'ghost'}" ${min>=E.NULLO?'disabled':''} onclick="setBid(0)">Nullo</button>`:'')+
         `<button class="${pb?'pulse':''}" ${pb?'':'disabled'} onclick="send({t:'bid',bid:P.pendingBid})">${pb?(pb.inkle?'':'Bid ')+bidHTML(pb)+' ▶':'Pick a bid'}</button>`;
-      if(G.high&&G.high.seat!==seat)status=`${esc(G.players[G.high.seat])} bid ${bidHTML(G.high)} — raise or pass`;
+      if(G.high)status=`${esc(G.players[G.high.seat])} bid ${bidHTML(G.high)} — beat it or pass`;
     }else{
       center=`<div class="cmsg">${G.note?`<div class="note">${esc(G.note)}</div>`:''}<div class="blindrow">${'<div class="cardback"></div>'.repeat(G.blindCount)}</div><div class="small">5 in the blind</div>`+
         `<div class="bidlog">${G.bidLog.map(b=>`<span>${esc(b.seat===seat?'You':G.players[b.seat])}: ${b.pass?'Pass':bidHTML(b)}</span>`).join('')}</div></div>`;
@@ -1344,9 +1372,9 @@ function gameScreen(S,G,me,seat){
       const over=G.counts.every((n,s)=>s===G.out||n===0)||(G.contract.nullo&&G.trickWinner===G.contract.seat);
       act=`<button class="pulse" onclick="send({t:'nexttrick'})">${over?'See the score ▶':'Next trick ▶'}</button>`;
     }else if(myTurn){
-      const id=P.armed||P.focusId,c=S.hand.find(x=>x.id===id),ok=!!c&&legal.has(c.id);
+      const c=P.armed?S.hand.find(x=>x.id===P.armed):null,ok=!!c&&legal.has(c.id);
       if(ok&&c.s==='JK'&&!G.trick.length&&trump==='NT')act='<span class="hint">Joker leads as…</span>'+E.SUITS.map(s=>`<button onclick="playCard('JK','${s}')">${suitSpan(s)}</button>`).join('');
-      else act=`<button class="${P.armed&&ok?'pulse':''}" ${ok?'':'disabled'} onclick="playCard('${ok?c.id:''}')">${ok?'Lay '+cardName(c)+' ▶':'Pick a card'}</button>`;
+      else act=`<button class="${ok?'pulse':''}" ${ok?'':'disabled'} onclick="playCard('${ok?c.id:''}')">${ok?'Lay '+cardName(c)+' ▶':'Tap a card, then tap it again to lay it'}</button>`;
     }else act=`<span class="hint">Waiting for ${esc(G.players[G.turn])}…</span>`;
   }else{
     center=`<div class="resbox">${G.phase==='gameover'?`<div class="big" style="color:var(--gold)">🏆 ${esc(teamName(G,G.result.winner))} ${G.np===4?'win':'wins'}!</div>`:''}${resultHTML(G)}</div>`;
@@ -1355,13 +1383,14 @@ function gameScreen(S,G,me,seat){
   }
   if(S.canUndo)act+=`<button class="ghost" style="flex:.7" onclick="send({t:'undo'})">↩ Undo bid</button>`;
   const dealing=S.opts.dealAnim&&Date.now()-P.dealAt<900&&G.phase==='bidding';
+  const following=G.phase==='play'&&myTurn&&legal.size<hand.length; // have to follow suit: the playable cards all stand up together
   const tsuit=sortSuit&&sortSuit!=='NT'?sortSuit:null;let gi=0,lastS=null;
   const fan=hand.map((c,i)=>{
     const es=c.s==='JK'?(tsuit?null:'JK'):E.effSuit(c,tsuit);
     if(es!==null){if(lastS!==null&&es!==lastS)gi++;lastS=es;}             // a new suit starts a new little group
     const bower=tsuit&&c.r===11&&es===tsuit?(c.s===tsuit?'R':'L'):'';     // right / left bower
     return cardHTML(c,{attr:`data-g="${gi}"`,
-      cls:(G.phase==='play'&&myTurn&&!legal.has(c.id)?'dim ':'')+(P.sel.includes(c.id)?'bury ':'')+(dealing?'dealt':''),
+      cls:(following?(legal.has(c.id)?'ok ':'dim '):'')+(P.sel.includes(c.id)?'bury ':'')+(dealing?'dealt':''),
       style:dealing?`animation-delay:${i*45}ms`:'',
       extra:(kit.has(c.id)?'<div class="kdot"></div>':'')+(bower?`<div class="btag">${bower}</div>`:'')});
   }).join('');
@@ -1369,16 +1398,28 @@ function gameScreen(S,G,me,seat){
   region('r-bar',barInner(me));
   region('r-menu',menuHTML());
   region('r-voice',vl.length?`<div class="voiceline">🎧 Talking: ${vl.map(n=>esc(n===me?'you':n)).join(', ')}</div>`:'');
-  region('r-score',scoreBox(G,seat));
+  region('r-score',scoreBox(G,seat,S.opts.counter?countLine(G,S.hand):''));
   region('r-mini',miniTable(G,S,seat));
   region('r-center',center);
   region('r-talk',S.talk&&S.opts.talk?`<div class="talk">${CHAR[S.talk.name]} <b>${esc(S.talk.name)}:</b> “${esc(S.talk.text)}”<!--${S.talk.n}--></div>`:'');
   region('r-toast',P.msg?`<div class="toast">${esc(P.msg)}</div>`:'');
   const st=document.getElementById('r-status');st.className='dk'+(myTurn?' go':'');
-  region('r-status',status+(jk&&P.focusId==='JK'?'<span class="jkmove"><button onclick="moveJoker(-1)">◀</button>Joker<button onclick="moveJoker(1)">▶</button></span>':''));
+  region('r-big',bigHTML(G,seat));
+  region('r-status',status+(jk&&P.userFocus==='JK'?'<span class="jkmove"><button onclick="moveJoker(-1)">◀</button>Joker<button onclick="moveJoker(1)">▶</button></span>':''));
   region('r-fan',fan);
   region('r-act',act);
   layoutFan();
+}
+function bigHTML(G,me){
+  const who=s=>esc(s===me?'You':G.players[s]),c=G.contract;
+  if(G.phase==='bidding'){
+    if(G.high)return `<div class="bb"><small>High bid</small><b>${bidHTML(G.high)}</b><span>${who(G.high.seat)}</span></div>`;
+    if(G.inkle)return `<div class="bb"><small>Inkle</small><b>${suitSpan(G.inkle.s)}</b><span>${who(G.inkle.seat)}</span></div>`;
+    return '<div class="bb"><small>High bid</small><b>—</b><span>nobody yet</span></div>';
+  }
+  if(c&&['blind','play','trick'].includes(G.phase))
+    return `<div class="bb"><small>${c.nullo||c.s==='NT'?'Contract':'Trump'}</small><b>${bidHTML(c)}</b><span>${who(c.seat)} ${c.nullo?(c.seat===me?'take none':'takes none'):(c.seat===me?'need ':'needs ')+c.n}</span></div>`;
+  return '';
 }
 function setBid(n,s){P.pendingBid=n===0?{nullo:true}:n===6?{n,s,inkle:true}:{n,s};renderPhone();}
 function cutAt(ev){const r=ev.currentTarget.getBoundingClientRect(),n=P.state.game.deckCount;send({t:'cut',at:Math.round((ev.clientX-r.left)/r.width*n)});}
@@ -1401,19 +1442,20 @@ function layoutFan(){
   cards.forEach((el,i)=>{
     const id=el.dataset.id;let y=0,sc=1,z=10+i;
     if(drag){const t=Math.max(0,1-Math.abs(i-FAN.f)/2.4),k=t*t;y=.24*k*ch;sc=1+.5*k;z+=Math.round(k*200);} // thumb down: zoom what's under it
-    else if(i===fi)y=(id===P.armed?.2:.13)*ch;   // at rest: the picked card just stands taller, so every card's edge stays tappable
+    else if(id===P.armed)y=.2*ch;                 // at rest only the card you picked yourself stands tall
+    else if(el.classList.contains('ok'))y=.09*ch; // every card you're allowed to play is raised the same
     if(el.classList.contains('bury'))y+=ch*.06;
     el.style.left=(x0+i*g+(grp[i]-grp[0])*gg)+'px';
     el.style.transform=`translateY(${-y}px) scale(${sc})`;
     el.style.zIndex=String(z);
-    el.classList.toggle('focus',drag?i===Math.round(FAN.f):i===fi);
+    el.classList.toggle('focus',drag&&i===Math.round(FAN.f));
     el.classList.toggle('armed',id===P.armed);
   });
 }
 function fanSet(f){
   const w=document.getElementById('r-fan');if(!w||!FAN.N)return;
   f=Math.max(0,Math.min(FAN.N-1,f));FAN.f=f;
-  const el=w.children[Math.round(f)];if(el)P.focusId=el.dataset.id;
+  const el=w.children[Math.round(f)];if(el)P.focusId=P.userFocus=el.dataset.id;
   layoutFan();
 }
 document.addEventListener('pointerdown',e=>{
