@@ -114,6 +114,12 @@ button:disabled{opacity:.3;cursor:default}
 .askbox{background:#132d1f;border:3px solid var(--gold);border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(92vw,360px);font-size:18px}
 .askbox .card{--cw:min(96px,14vh)}
 .askbox input{font:inherit;font-size:26px;text-align:center;width:100%;padding:.25em;border-radius:10px;border:3px solid var(--gold);font-weight:800;background:#fff;color:#111}
+.rules{position:relative;background:#132d1f;border:3px solid var(--gold);border-radius:16px;padding:14px 18px;width:min(94vw,640px);max-height:88vh;max-height:88dvh;overflow:auto;font-size:16px;line-height:1.4;text-align:left;-webkit-user-select:text;user-select:text}
+.rules h2{margin:0 1.6em .3em 0;color:var(--gold);font-size:1.35em}.rules h3{margin:.8em 0 .2em;color:var(--gold);font-size:1.05em}.rules p{margin:.3em 0}.rules ul{padding-left:1.1em;margin:.3em 0}.rules li{margin:.25em 0}
+.rules table{border-collapse:collapse;margin:.4em 0}.rules td,.rules th{padding:.2em .6em;text-align:center;border-bottom:1px solid rgba(255,255,255,.15)}
+.rules .red{color:#ff6b6b}.rules b.on{color:#7bd88f}.rules b.off{color:#ff8a80}
+.rules .rx{position:sticky;float:right;top:0;padding:2px 10px;font-size:18px}
+.rules>button:last-child{display:block;margin:12px auto 0;font-size:18px}
 .askbtns{display:flex;gap:10px;width:100%}.askbtns button{flex:1;font-size:18px}
 .menu{position:absolute;right:10px;top:50px;z-index:60;background:#132d1f;border:2px solid var(--gold);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);width:270px;max-width:92vw;font-size:16px}
 .menu button{text-align:left}.menu small{display:block;font-weight:400;font-size:12px;opacity:.75}
@@ -167,11 +173,14 @@ button:disabled{opacity:.3;cursor:default}
 .statusbar{text-align:center;font-size:1.7vw;font-weight:800;padding:.8vh;background:rgba(0,0,0,.35)}
 .statusbar button{font-size:.8em;margin-left:1em}
 .overlay{position:absolute;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:20}
-.panel{background:#132d1f;border:3px solid var(--gold);border-radius:1.2vw;padding:2.5vh 3vw;min-width:44vw;text-align:center;font-size:1.6vw}
+.panel{max-height:92vh;overflow:auto;background:#132d1f;border:3px solid var(--gold);border-radius:1.2vw;padding:2.5vh 3vw;min-width:44vw;text-align:center;font-size:1.6vw}
 .panel h2{margin:.2em 0 .5em;color:var(--gold);font-size:2.4vw}
 .panel table,.resbox table{margin:.6em auto;border-collapse:collapse}
 .panel td,.panel th,.resbox td,.resbox th{padding:.25em .8em;border-bottom:1px solid rgba(255,255,255,.15)}
 .big{font-size:1.25em;font-weight:800}
+.hist{margin-top:.5em;font-size:.85em;max-width:100%}.hist .hh{font-weight:800;color:var(--gold)}
+.hist table{margin:.2em auto!important}.hist td,.hist th{padding:.15em .45em!important;white-space:nowrap}.hist small{opacity:.7}
+.hist .red{color:#ff6b6b}
 .why{color:var(--gold);font-weight:700;margin:.3em 0}
 
 /* ---------- player screen ---------- */
@@ -303,7 +312,8 @@ button:disabled{opacity:.3;cursor:default}
 .drawdeck .cardback:first-child{margin-left:0}
 .drawdeck.mine{cursor:pointer;animation:pulse 1.1s infinite;background:rgba(232,195,90,.25)}
 .pmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.75;font-weight:700;text-align:center}
-.resbox{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:14px}
+.resbox{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:14px}
+.resbox>:first-child{margin-top:auto}.resbox>:last-child{margin-bottom:auto}
 .talk{position:absolute;left:0;top:0;width:max-content;max-width:min(92vw,470px);background:#fff;color:#111;border-radius:14px;padding:5px 12px;font-size:14.5px;font-weight:600;z-index:15;box-shadow:0 4px 14px rgba(0,0,0,.5);animation:pop .25s}
 @keyframes pop{from{scale:.6;opacity:0}}
 .toast{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#b3261e;color:#fff;border-radius:10px;padding:5px 12px;font-weight:700;z-index:16;white-space:nowrap}
@@ -387,6 +397,7 @@ button:disabled{opacity:.3;cursor:default}
     return G;
   }
   function blank(G){
+    G.laid=null;
     G.hands=Array.from({length:G.np},()=>[]);G.blind=[];G.discards=[];G.blindIds=[];G.deck=null;
     G.bids=Array(G.np).fill(null);G.passed=Array(G.np).fill(false);
     G.high=null;G.inkle=null;G.inkled=Array(G.np).fill(false);G.contract=null;
@@ -500,6 +511,24 @@ button:disabled{opacity:.3;cursor:default}
     for(const p of G.trick)if(power(p.card,trump,led)>power(best.card,trump,led))best=p;
     return best.seat;
   }
+  // Lay it down: on your lead, every card you hold beats anything anybody else could possibly play,
+  // so no order of play can lose a trick. Then you take the rest and the hand is over.
+  function canLay(G,seat){
+    if(G.phase!=='play'||G.turn!==seat||G.trick.length||!G.contract||G.contract.nullo)return false;
+    const hand=G.hands[seat],trump=G.contract.s;if(hand.length<2)return false;
+    return hand.every(c=>{
+      const led=c.s==='JK'?null:effSuit(c,trump),pc=power(c,trump,led);
+      return G.hands.every((h,s)=>s===seat||s===G.out||h.every(x=>power(x,trump,led)<pc));
+    });
+  }
+  function layDown(G,seat){
+    if(!canLay(G,seat))err('Not a sure thing yet — play it out');
+    const n=G.hands[seat].length;
+    G.laid={seat,n,cards:G.hands[seat].slice()};
+    G.tricks[seat]+=n;(G.gone=G.gone||[]).push(...G.hands.flat());
+    G.hands=G.hands.map(()=>[]);G.trick=[];
+    scoreHand(G);
+  }
   // The finished trick stays on the table until somebody says "next".
   function finishTrick(G){
     if(G.phase!=='trick')return;
@@ -539,7 +568,7 @@ button:disabled{opacity:.3;cursor:default}
     let nd=c.seat;
     if(!made){nd=-1;for(let i=1;i<G.np;i++){const s2=(c.seat+i)%G.np;if(teamOf(G,s2)!==ct&&(nd<0||G.tricks[s2]>G.tricks[nd]))nd=s2;}}
     G.result={made,teamTricks:tt,delta,contract:c,contractTeam:ct,winner,why,slam:!c.nullo&&made&&tt[ct]===10,nextDealer:nd};
-    G.history.push({hand:G.handNo,contract:c,made,delta,scores:G.scores.slice()});
+    G.history.push({hand:G.handNo,dealer:G.dealer,contract:c,made,slam:G.result.slam,delta,scores:G.scores.slice(),laid:G.laid?G.laid.seat:-1});
     G.phase=winner!==null?'gameover':'handover';
   }
   function nextHand(G){
@@ -555,7 +584,7 @@ button:disabled{opacity:.3;cursor:default}
     const pw=c=>c.s==='JK'?1000:power(c,t,effSuit(c,t));
     return hand.slice().sort((a,b)=>g(a)-g(b)||pw(a)-pw(b));
   }
-  root.E={SUITS,BID_SUITS,SYM,BLIND,NULLO,RULES,bidValue,makeDeck,newGame,drawCard,beginPlay,startHand,cut,bid,discard,play,legal,finishTrick,nextHand,
+  root.E={canLay,layDown,SUITS,BID_SUITS,SYM,BLIND,NULLO,RULES,bidValue,makeDeck,newGame,drawCard,beginPlay,startHand,cut,bid,discard,play,legal,finishTrick,nextHand,
     effSuit,power,teamOf,teamSeats,teamCount,sortHand,trickWinner,nextActive,activeCount};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -859,12 +888,26 @@ const WHY={bid:'Won by bidding out.',walk:'Walked out at 500.',back:'The other s
 function resultHTML(G){
   const r=G.result,c=r.contract,ct=r.contractTeam;
   let h=`<div class="big">${N(G.players[c.seat])} bid ${bidHTML(c)} — ${r.made?(r.slam?'SLAM! 🎉':'made it ✅'):'went set ❌'}</div>`;
+  if(G.laid)h+=`<div class="small">🃏 ${N(G.players[G.laid.seat])} laid down ${G.laid.n} sure tricks</div>`;
   h+='<table><tr><th></th><th>Tricks</th><th>Points</th><th>Score</th></tr>';
   G.scores.forEach((s,t)=>{h+=`<tr><td>${esc(teamName(G,t))}${t===ct?' ★':''}</td><td>${r.teamTricks[t]}</td><td>${r.delta[t]>0?'+':''}${r.delta[t]}</td><td><b>${s}</b></td></tr>`;});
   h+='</table>';
   if(G.rules.fourHands&&r.winner===null)h+=`<div class="small">Hand ${G.played} of ${G.np} done${G.played>=G.np?' — tied, so one more':''}</div>`;
   if(r.winner!==null)h+=`<div class="why">${WHY[r.why]||''}</div>`;
-  return h;
+  return h+historyHTML(G);
+}
+// Every hand so far: who dealt, who bid what, how it came out, and the score after it.
+function historyHTML(G){
+  const hs=G.history||[];if(!hs.length)return '';
+  const nt=G.scores.length,short=t=>E.teamSeats(G,t).map(s=>CHAR[G.players[s]]).join('');
+  let h=`<div class="hist"><div class="hh">Hand by hand</div><table><tr><th>#</th><th>Dealt</th><th>Bid</th>${G.scores.map((_,t)=>`<th>${short(t)}</th>`).join('')}</tr>`;
+  hs.forEach((x,i)=>{
+    const c=x.contract;
+    h+=`<tr><td>${i+1}</td><td>${x.dealer>=0?CHAR[G.players[x.dealer]]+' '+N(G.players[x.dealer]):''}</td>`+
+      `<td>${CHAR[G.players[c.seat]]} ${bidHTML(c)} ${x.made?(x.slam?'🎉':'✅'):'❌'}${x.laid>=0?' 🃏':''}</td>`+
+      x.scores.map((s,t)=>`<td><b>${s}</b> <small>${x.delta[t]>0?'+':''}${x.delta[t]}</small></td>`).join('')+'</tr>';
+  });
+  return h+'</table>'+(hs.some(x=>x.laid>=0)?'<div class="small">🃏 laid it down</div>':'')+'</div>';
 }
 
 /* ============================ SOUND ============================ */
@@ -998,6 +1041,7 @@ function onMsg(id,m){
     case 'discard':E.discard(G,seat,m.ids);H.undo=null;break;
     case 'play':E.play(G,seat,m.id,m.jokerSuit);H.undo=null;break;
     case 'nexttrick':nextTrick();return;
+    case 'laydown':E.layDown(G,seat);H.undo=null;break;
     case 'next':if(G&&G.phase==='handover'){E.nextHand(G);H.undo=null;}break;
     case 'newgame':if(G&&G.phase==='gameover'){H.G=E.newGame(G.players,ruleOpts());H.undo=null;}break;
     case 'lobby':if(G&&G.phase==='gameover')toLobby();break;
@@ -1059,6 +1103,7 @@ function sendTo(id){
     game:publicGame(G),talk:TALKNOW,
     hand:G&&seat>=0?G.hands[seat]:[],
     legal:G&&seat>=0?E.legal(G,seat):[],
+    canLay:!!(G&&seat>=0&&E.canLay(G,seat)),
     blindIds:G&&seat>=0&&G.contract&&G.contract.seat===seat&&G.phase==='blind'?G.blindIds:[],
     canUndo:!!(G&&H.undo&&H.undo.seat===seat&&(G.phase==='bidding'||G.phase==='blind'))});
 }
@@ -1112,7 +1157,7 @@ function botTick(){
     const g=H.G;if(!g||botKey!==key||keyOf(g)!==key)return;
     botKey='';
     const seat=g.turn,name=g.players[seat];
-    try{if(!isBot(name))BOT.fallback(g,seat);else{const r=BOT.move(g,seat);if(r.kind==='bid')bidTalk(g,seat,name,r);}}
+    try{if(isBot(name)&&E.canLay(g,seat))E.layDown(g,seat);else if(!isBot(name))BOT.fallback(g,seat);else{const r=BOT.move(g,seat);if(r.kind==='bid')bidTalk(g,seat,name,r);}}
     catch(e){console.error('bot',e);try{BOT.fallback(g,seat);}catch(e2){console.error(e2);}}
     H.undo=null;update();
   },ms);
@@ -1191,7 +1236,7 @@ function optsHTML(o,fn){
 function menuHTML(){
   if(!P.menu)return '';
   const host=!JOINMODE,o=host?H.opts:(P.state&&P.state.opts)||OPTS,fn=host?'hostOpt':'setOpt';
-  let h='<div class="menu">';
+  let h='<div class="menu">'+`<button onclick="showRules()">📖 Rules<small>how this 500 is played</small></button>`;
   if(host){
     if(H.G)h+=`<button onclick="tableReset('new')">🔄 New game<small>same players, fresh deal</small></button>`;
     h+=`<button onclick="tableReset('lobby')">🏠 Back to the lobby<small>change players, partners or house rules</small></button>`+
@@ -1200,6 +1245,37 @@ function menuHTML(){
   h+=optRow(o,'talk','Table talk','',fn)+optRow(o,'dealAnim','Show the deal','',fn)+optRow(o,'counter','Card counter','',fn);
   h+=`<button class="ghost" onclick="goHome()">🚪 Leave this table</button><button class="ghost" onclick="toggleMenu()">Close</button></div>`;
   return h;
+}
+// The rules of this version, in an overlay you can scroll through.
+function showRules(){
+  P.menu=false;rerender();
+  const o=(!JOINMODE?H.opts:(P.state&&P.state.opts))||OPTS,on=k=>o[k]?'<b class="on">ON</b>':'<b class="off">OFF</b>';
+  const tab='<table><tr><th></th>'+E.BID_SUITS.map(s=>`<th>${suitSpan(s)}</th>`).join('')+'</tr>'+
+    [7,8,9,10].map(n=>`<tr><th>${n}</th>${E.BID_SUITS.map(s=>`<td>${E.bidValue(n,s)}</td>`).join('')}</tr>`).join('')+'</table>';
+  document.getElementById('modal').innerHTML=`<div class="ask" onclick="if(event.target===this)askClose()"><div class="rules">
+<button class="rx" onclick="askClose()">✕</button>
+<h2>500 — the Stearns County way</h2>
+<h3>Players</h3><p>Four players, two teams. Partners sit across from each other. With fewer than four people, the computer fills the empty chairs.</p>
+<h3>The deck</h3><p>45 cards: 4 through ace in every suit (no 2s or 3s), plus the joker. Everybody gets 10 cards and 5 go face down in the middle: the <b>blind</b>.</p>
+<h3>Who deals</h3><p>To start, everybody picks up a card. <b>Low card deals</b> (the joker is lowest, then the ace). After that, <b>the winner deals</b>: the bidder if he made his bid, otherwise the defender who took the most tricks. The player on the dealer’s right cuts — or knocks.</p>
+<h3>Bidding</h3><p>Bidding goes around the table <b>once</b>, starting left of the dealer; the dealer bids last. A bid is 7 to 10 tricks in a suit or no-trump, and it has to beat the high bid. You can pass.</p>
+<p>A <b>6 is an inkle</b>: a hint to your partner about your suit, not a contract. If nobody bids past an inkle, the cards are redealt.</p>
+<h3>The blind</h3><p>The high bidder picks up the 5 blind cards, then buries any 5, so he still has 10.</p>
+<h3>Trump, high to low</h3><p><b>Joker</b> · <b>right bower</b> (jack of trump) · <b>left bower</b> (the other jack of the same color — it counts as trump, not its own suit) · A K Q 10 9 8 7 6 5 4.</p>
+<p>In <b>no-trump</b> the joker is the only trump. You may play it only when you can’t follow suit, and if you lead it you name its suit.</p>
+<h3>Play</h3><p>The bidder leads first. Follow suit if you can; if you can’t, play anything. The highest trump wins the trick, otherwise the highest card of the suit led. The winner leads next. Your last card plays itself.</p>
+<p><b>Lay it down:</b> if it’s your lead and nobody holds a card that could beat any card in your hand, a <b>🃏 Lay it down</b> button appears. Press it and you take every remaining trick.</p>
+<h3>Scoring</h3>${tab}
+<p>Make your bid and your team scores its value; take all 10 tricks on a bid worth less than 250 and you score 250. Go set and you lose the value. The other team scores 10 points for every trick it took.</p>
+<h3>Winning</h3><p>First team to <b>500 by making its bid</b> wins.</p>
+<h3>House rules at this table</h3><ul>
+<li>${on('walkOut')} <b>Walking out</b> — reaching 500 on set points (10 a trick) also wins.</li>
+<li>${on('backDoor')} <b>Out the back door</b> — a team at −500 loses.</li>
+<li>${on('nullo')} <b>Nullo</b> — bid to take no tricks at all (worth 250); your partner sits out the hand.</li>
+<li>${on('fourHands')} <b>4-hand game</b> — everybody deals once, in turn; high score after four hands wins.</li>
+<li>${on('counter')} <b>Card counter</b> — shows how many trump have been played and how many are still out, never which ones.</li>
+</ul><p class="small">House rules are set in the lobby before the game starts.</p>
+<button onclick="askClose()">Got it</button></div></div>`;
 }
 function goHome(){location.href=siteURL();}
 function seatLabel(s){return s.kind==='bot'?'🤖 Computer':s.kind==='local'?'🖐 This screen':s.online?'📱 On his phone':'📱 offline';}
@@ -1647,7 +1723,10 @@ function gameScreen(S,G,me,seat){
       const last=G.counts.every((n,s)=>s===G.out||n===0)||(G.contract.nullo&&w===G.contract.seat);
       // it clears by itself after a few seconds; the button is only for the impatient
       status=`<span class="tw ${cls}">🏆 ${w===seat?'You take it':N(G.players[w])+' takes it'}</span><button onclick="send({t:'nexttrick'})">${last?'Score':'Next'} ▶</button>`;
-    }else if(myTurn&&P.armed==='JK'&&!G.trick.length&&trump==='NT'){
+    }else if(S.canLay){ // nothing anybody holds can beat a single card you have
+      act=`<button class="pulse" onclick="send({t:'laydown'})">🃏 Lay it down — they’re all yours</button>`;
+    }
+    if(G.phase==='play'&&myTurn&&P.armed==='JK'&&!G.trick.length&&trump==='NT'){
       status='Joker as'+E.SUITS.map(s=>`<button onclick="playCard('JK','${s}')">${suitSpan(s)}</button>`).join('');
     }
   }else{
