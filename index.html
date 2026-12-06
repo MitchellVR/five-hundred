@@ -154,7 +154,7 @@ button:disabled{opacity:.3;cursor:default}
 .why{color:var(--gold);font-weight:700;margin:.3em 0}
 
 /* ---------- player screen ---------- */
-.phone{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative;background:linear-gradient(#123d26,#0d1f16);max-width:1100px;margin:0 auto;--cw:min(21vw,15vh,104px);--ch:calc(var(--cw)*1.42)}
+.phone{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative;background:linear-gradient(#123d26,#0d1f16);max-width:1100px;margin:0 auto;--cw:min(21vw,15vh,104px);--ch:calc(var(--cw)*1.42);--zs:1.35}
 .phone.scroll{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
 .pbar{flex:none;display:flex;align-items:center;gap:6px;padding:5px 8px;background:rgba(0,0,0,.4);font-size:15px;min-height:40px}
 .pbar .me{font-weight:800;font-size:16px;white-space:nowrap}
@@ -184,8 +184,7 @@ button:disabled{opacity:.3;cursor:default}
 .mini{grid-area:mini;position:relative;width:18em;height:14em;font-size:10px;flex:none}
 @media (min-aspect-ratio:13/10){#r-mid{grid-template-columns:minmax(180px,24%) minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);grid-template-areas:"score center mini"}
   .talk{position:static;width:auto;max-width:none;margin-top:6px}
-  #r-big{display:block}#r-status{height:32px;line-height:32px;font-size:22px}#r-status .tw{font-size:20px}}
-@media (min-height:601px){#r-status{height:32px;line-height:32px;font-size:21px}#r-status .tw{font-size:19px}}
+  #r-big{display:block}}
 .mini .felt{position:absolute;left:3.8em;right:3.8em;top:4em;bottom:3em;border-radius:50%;background:radial-gradient(#2f8a52,#17532f);border:.3em solid #6b4423;box-shadow:inset 0 0 1em #000,0 .3em .8em rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
 .mblind{display:flex}.mblind span{width:.7em;height:1em;margin-left:-.2em;border-radius:.1em;background:#7a1f2b;border:1px solid var(--gold)}
 .ms{position:absolute;text-align:center;width:6.4em;line-height:1.1}
@@ -203,15 +202,15 @@ button:disabled{opacity:.3;cursor:default}
 .mb span{width:.6em;height:1em;margin-left:-.2em;border-radius:1px;background:repeating-linear-gradient(45deg,#7a1f2b 0 2px,#5c1520 2px 4px);border:1px solid var(--gold)}
 .mb em{font-style:normal;font-size:.9em;font-weight:800;margin-left:.3em;opacity:.85}
 .ms-bottom{left:5.8em;bottom:-1.4em}.ms-top{left:5.8em;top:-1em}.ms-left{left:-1em;top:4em}.ms-right{right:-1em;top:4em}
-#r-status{flex:none;height:24px;line-height:24px;text-align:center;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;position:relative}
+#r-status{--sf:min(8vw,8.4vh,44px);flex:none;height:calc(var(--sf)*1.36);line-height:calc(var(--sf)*1.36);text-align:center;font-weight:900;font-size:var(--sf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;position:relative}
 #r-status.go{color:#ffd54a}
-#r-status .tw{font-size:17px;border-radius:12px;padding:1px 12px}
+#r-status .tw{font-size:.72em;border-radius:.5em;padding:.1em .6em;line-height:1.2;display:inline-block;vertical-align:middle}
 #r-status .tw.us{background:#2e7d32;color:#fff}#r-status .tw.them{background:#8e2a22;color:#fff}#r-status .tw.solo{background:#ffd54a;color:#111}
-.jkmove{position:absolute;right:6px;top:0;display:flex;gap:4px;align-items:center;font-size:12px;color:#fff}
+.jkmove{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:4px;align-items:center;font-size:12px;line-height:1;color:#fff}
 .jkmove button{padding:1px 9px;font-size:14px}
-#r-hand{flex:none;height:calc(var(--ch)*1.2 + 8px);position:relative}
+#r-hand{flex:none;height:calc(var(--ch)*(var(--zs) + .04) + 8px);position:relative}
 .fan{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
-.fan .card{--cw:inherit;position:absolute;bottom:4px;transform-origin:50% 100%;transition:transform .1s;will-change:transform;cursor:pointer}
+.fan .card{--cw:inherit;position:absolute;bottom:4px;transform-origin:50% 100%;transition:transform .12s,left .15s;will-change:transform;cursor:pointer}
 .fan .card.focus{box-shadow:0 0 0 3px #fff,0 8px 18px rgba(0,0,0,.6)}
 .fan .card.armed{box-shadow:0 0 0 4px #ffd54a,0 8px 18px rgba(0,0,0,.6)}
 .fan .card.dim{filter:grayscale(.35) brightness(.62)}
@@ -241,6 +240,10 @@ button:disabled{opacity:.3;cursor:default}
 .pt{position:absolute;transform:translate(-50%,-50%);text-align:center}
 .pt .card{--cw:var(--tc)}
 .pt-bottom{left:50%;top:74%}.pt-top{left:50%;top:26%}.pt-left{left:22%;top:50%}.pt-right{left:78%;top:50%}
+@container (min-aspect-ratio:22/10){ /* a short, wide table (small phones): lay the four cards in a row so they can be bigger */
+  .ptable{--tc:min(21cqw,52cqh,150px)}
+  .pt-left{left:14%;top:45%}.pt-top{left:38%;top:45%}.pt-right{left:62%;top:45%}.pt-bottom{left:86%;top:45%}
+}
 .pt .w{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:10.5px;font-weight:800;background:rgba(0,0,0,.75);border-radius:8px;padding:0 6px;white-space:nowrap;z-index:4}
 .pt.win{z-index:5}
 .pt.win .card{scale:1.1;box-shadow:0 0 0 4px #ffd54a,0 0 22px 6px #ffd54a;animation:winpulse .9s infinite}
@@ -266,8 +269,8 @@ button:disabled{opacity:.3;cursor:default}
 .pick button small{font-weight:400;opacity:.75;font-size:12px}
 .prow{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;text-align:left}
 .prow button{font-size:13px;padding:4px 8px}
-@media (max-height:600px){.phone{--cw:min(19vw,13vh,104px)}.sbox{font-size:12.5px}}
-@media (max-height:600px) and (max-aspect-ratio:13/10){.mini{font-size:7.4px}}
+@media (max-height:600px){.phone{--cw:min(19vw,13vh,104px);--zs:1.28}.sbox{font-size:12.5px}}
+@media (max-height:600px) and (max-aspect-ratio:13/10){.mini{font-size:7px}#r-act{min-height:46px;padding:4px 8px}#r-act button{font-size:15px}}
 </style>
 </head>
 <body>
@@ -675,10 +678,10 @@ function teamName(G,t){return E.teamSeats(G,t).map(s=>G.players[s]).join(' & ');
 function statusText(G,me){
   const nm=G.players[G.turn],mine=G.turn===me;
   switch(G.phase){
-    case 'cut':return mine?'Your cut — tap the deck, or knock':`${nm} gets the cut`;
+    case 'cut':return mine?'Your cut':`${nm} gets the cut`;
     case 'bidding':return mine?'Your bid!':`${nm} is bidding…`;
-    case 'blind':return mine?'Tap 5 cards to bury':`${nm} is picking through the blind…`;
-    case 'play':return mine?'Your turn — play a card':`${nm}’s turn`;
+    case 'blind':return mine?'Bury 5 cards':`${nm} has the blind…`;
+    case 'play':return mine?'Your turn':`${nm}’s turn`;
     case 'trick':return `${G.trickWinner===me?'You take':G.players[G.trickWinner]+' takes'} the trick`;
     case 'handover':return 'Hand over';
     case 'gameover':return `${teamName(G,G.result.winner)} ${G.np===4?'win':'wins'}!`;
@@ -1211,7 +1214,8 @@ function onPhoneMsg(m){
   if(m.t==='oops'){flash(m.msg);return;}
   if(m.t!=='state')return;
   const old=P.state,og=old&&old.game,G=m.game;P.state=m;
-  if(!og||!G||og.phase!==G.phase||og.turn!==G.turn||og.handNo!==G.handNo||og.played!==G.played){P.sel=[];P.pendingBid=null;P.armed=null;}
+  if(!og||!G||og.phase!==G.phase||og.turn!==G.turn||og.handNo!==G.handNo||og.played!==G.played){P.sel=[];P.pendingBid=null;}
+  if(!og||!G||og.handNo!==G.handNo||og.played!==G.played)P.armed=null; // a card you picked up stays picked up, even between turns
   if(G&&G.phase==='bidding'&&(!og||og.phase==='cut'||og.handNo!==G.handNo||og.played!==G.played)){P.dealAt=Date.now();P.seen=new Map();}
   if(G&&og&&og.turn!==G.turn&&G.turn===m.seat&&['cut','bidding','blind','play'].includes(G.phase)&&navigator.vibrate)navigator.vibrate(120);
   if(G)soundsFor(og,G,m.seat);
@@ -1325,6 +1329,7 @@ function gameScreen(S,G,me,seat){
   const jk=hand.find(c=>c.s==='JK');
   if(jk&&P.jokerAt!==null){hand=hand.filter(c=>c!==jk);hand.splice(Math.max(0,Math.min(P.jokerAt,hand.length)),0,jk);} // the joker sits wherever you put it
   const legal=new Set(S.legal),kit=new Set(S.blindIds||[]);
+  if(P.armed&&!hand.some(c=>c.id===P.armed))P.armed=null;
   if(hand.length&&!hand.some(c=>c.id===P.focusId)){
     const fl=G.phase==='play'&&myTurn?hand.find(c=>legal.has(c.id)):null;
     P.focusId=(fl||hand[Math.floor((hand.length-1)/2)]).id;
@@ -1351,7 +1356,7 @@ function gameScreen(S,G,me,seat){
       act=`<button class="ghost" onclick="send({t:'bid',bid:'pass'})">Pass</button>`+
         (G.rules.nullo?`<button class="${pb&&pb.nullo?'picked':'ghost'}" ${min>=E.NULLO?'disabled':''} onclick="setBid(0)">Nullo</button>`:'')+
         `<button class="${pb?'pulse':''}" ${pb?'':'disabled'} onclick="send({t:'bid',bid:P.pendingBid})">${pb?(pb.inkle?'':'Bid ')+bidHTML(pb)+' ▶':'Pick a bid'}</button>`;
-      if(G.high)status=`${esc(G.players[G.high.seat])} bid ${bidHTML(G.high)} — beat it or pass`;
+      if(G.high)status=`Beat ${bidHTML(G.high)} or pass`;
     }else{
       center=`<div class="cmsg">${G.note?`<div class="note">${esc(G.note)}</div>`:''}<div class="blindrow">${'<div class="cardback"></div>'.repeat(G.blindCount)}</div><div class="small">5 in the blind</div>`+
         `<div class="bidlog">${G.bidLog.map(b=>`<span>${esc(b.seat===seat?'You':G.players[b.seat])}: ${b.pass?'Pass':bidHTML(b)}</span>`).join('')}</div></div>`;
@@ -1367,15 +1372,13 @@ function gameScreen(S,G,me,seat){
     if(G.phase==='trick'){
       const w=G.trickWinner,wn=esc(G.players[w]);
       if(G.np!==4)status=`<span class="tw solo">🏆 ${w===seat?'You take':wn+' takes'} the trick</span>`;
-      else if(E.teamOf(G,w)===E.teamOf(G,seat))status=`<span class="tw us">🏆 ${w===seat?'You take it':'Your partner '+wn+' takes it'} — your side</span>`;
-      else status=`<span class="tw them">🏆 ${wn} takes it — their side</span>`;
+      else if(E.teamOf(G,w)===E.teamOf(G,seat))status=`<span class="tw us">🏆 ${w===seat?'You take it':wn+' takes it — yours'}</span>`;
+      else status=`<span class="tw them">🏆 ${wn} takes it — theirs</span>`;
       const over=G.counts.every((n,s)=>s===G.out||n===0)||(G.contract.nullo&&G.trickWinner===G.contract.seat);
       act=`<button class="pulse" onclick="send({t:'nexttrick'})">${over?'See the score ▶':'Next trick ▶'}</button>`;
-    }else if(myTurn){
-      const c=P.armed?S.hand.find(x=>x.id===P.armed):null,ok=!!c&&legal.has(c.id);
-      if(ok&&c.s==='JK'&&!G.trick.length&&trump==='NT')act='<span class="hint">Joker leads as…</span>'+E.SUITS.map(s=>`<button onclick="playCard('JK','${s}')">${suitSpan(s)}</button>`).join('');
-      else act=`<button class="${ok?'pulse':''}" ${ok?'':'disabled'} onclick="playCard('${ok?c.id:''}')">${ok?'Lay '+cardName(c)+' ▶':'Tap a card, then tap it again to lay it'}</button>`;
-    }else act=`<span class="hint">Waiting for ${esc(G.players[G.turn])}…</span>`;
+    }else if(myTurn&&P.armed==='JK'&&!G.trick.length&&trump==='NT'){
+      act='<span class="hint">Joker leads as…</span>'+E.SUITS.map(s=>`<button onclick="playCard('JK','${s}')">${suitSpan(s)}</button>`).join('');
+    }else act=`<span class="hint">${myTurn?'Press a card to pick it up. Press it again to play it.':'You can pick a card up now and play it when it’s your turn.'}</span>`;
   }else{
     center=`<div class="resbox">${G.phase==='gameover'?`<div class="big" style="color:var(--gold)">🏆 ${esc(teamName(G,G.result.winner))} ${G.np===4?'win':'wins'}!</div>`:''}${resultHTML(G)}</div>`;
     act=G.phase==='gameover'?`<button class="ghost" onclick="send({t:'lobby'})">Lobby</button><button class="pulse" onclick="send({t:'newgame'})">New game ▶</button>`
@@ -1405,9 +1408,10 @@ function gameScreen(S,G,me,seat){
   region('r-toast',P.msg?`<div class="toast">${esc(P.msg)}</div>`:'');
   const st=document.getElementById('r-status');st.className='dk'+(myTurn?' go':'');
   region('r-big',bigHTML(G,seat));
-  region('r-status',status+(jk&&P.userFocus==='JK'?'<span class="jkmove"><button onclick="moveJoker(-1)">◀</button>Joker<button onclick="moveJoker(1)">▶</button></span>':''));
+  region('r-status',status+(jk&&P.armed==='JK'?'<span class="jkmove"><button onclick="moveJoker(-1)">◀</button>Joker<button onclick="moveJoker(1)">▶</button></span>':''));
   region('r-fan',fan);
   region('r-act',act);
+  document.getElementById('r-fan').dataset.multi=G.phase==='blind'&&myTurn?'1':'';
   layoutFan();
 }
 function bigHTML(G,me){
@@ -1429,72 +1433,85 @@ function moveJoker(d){
   P.jokerAt=Math.max(0,Math.min(ids.length-1,i+d));renderPhone();
 }
 
-/* ---- the hand: an overlapping fan. Slide a thumb across it and the card under the thumb zooms up. ---- */
-const FAN={drag:false,moved:false,f:null,f0:0,sx:0,g:1,x0:0,cw:1,N:0,downId:null};
+/* ---- the hand: an overlapping fan ----
+   Press a card and it is picked up: it grows and stays big, and the others squeeze over so nothing is hidden.
+   Press the same card again and it is played (on your turn). Slide a thumb across the fan to browse. */
+const FAN={down:false,drag:false,moved:false,fresh:false,f:null,f0:0,sx:0,gU:1,N:0,downId:null};
 function layoutFan(){
   const w=document.getElementById('r-fan');if(!w)return;
   const cards=[...w.children],N=cards.length;FAN.N=N;if(!N)return;
-  const W=w.clientWidth,cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,m=cw*.26;
-  const grp=cards.map(c=>+c.dataset.g||0),B=grp[N-1]-grp[0],gg=Math.min(cw*.2,14,(W-2*m-cw)*.04); // extra space between suits
-  const g=N>1?Math.min(cw*1.04,(W-2*m-cw-gg*B)/(N-1)):0,x0=(W-(cw+g*(N-1)+gg*B))/2;
-  FAN.g=N>1?(g*(N-1)+gg*B)/(N-1):1;FAN.x0=x0;FAN.cw=cw;
-  const fi=cards.findIndex(c=>c.dataset.id===P.focusId),drag=FAN.drag&&FAN.f!==null;
+  const W=w.clientWidth,cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,m=cw*.2,avail=W-2*m;
+  const zs=parseFloat(getComputedStyle(w).getPropertyValue('--zs'))||1.3,multi=w.dataset.multi==='1';
+  const grp=cards.map(c=>+c.dataset.g||0),B=grp[N-1]-grp[0],gg=Math.min(cw*.2,14,(avail-cw)*.04); // extra space between suits
+  const gU=N>1?Math.min(cw*1.04,(avail-cw-gg*B)/(N-1)):0;
+  FAN.gU=N>1?(gU*(N-1)+gg*B)/(N-1):1;
+  const drag=FAN.drag&&FAN.f!==null,sel=drag||multi?-1:cards.findIndex(c=>c.dataset.id===P.armed);
+  let g=gU;
+  if(sel>=0&&N>1){const fixed=sel<N-1?zs*cw+3+cw:zs*cw;g=Math.max(10,Math.min(cw*1.04,(avail-fixed-gg*B)/Math.max(1,sel<N-1?N-2:N-1)));}
+  const xs=[];let x=0;
+  for(let i=0;i<N;i++){
+    if(i>0&&grp[i]!==grp[i-1])x+=gg;
+    if(i===sel){xs[i]=x+(zs-1)*cw/2;x+=zs*cw+3;} // the picked-up card is shown whole
+    else{xs[i]=x;x+=i===N-1?cw:g;}
+  }
+  const x0=(W-x)/2;
   cards.forEach((el,i)=>{
     const id=el.dataset.id;let y=0,sc=1,z=10+i;
-    if(drag){const t=Math.max(0,1-Math.abs(i-FAN.f)/2.4),k=t*t;y=.24*k*ch;sc=1+.5*k;z+=Math.round(k*200);} // thumb down: zoom what's under it
-    else if(id===P.armed)y=.2*ch;                 // at rest only the card you picked yourself stands tall
-    else if(el.classList.contains('ok'))y=.09*ch; // every card you're allowed to play is raised the same
+    if(drag){const t=Math.max(0,1-Math.abs(i-FAN.f)/2.4),k=t*t;y=.1*k*ch;sc=1+(Math.max(zs,1.45)-1)*k;z+=Math.round(k*200);} // sliding: zoom what's under the thumb
+    else if(i===sel){sc=zs;z=400;}
+    else if(el.classList.contains('ok'))y=.09*ch;  // every card you're allowed to play is raised the same
     if(el.classList.contains('bury'))y+=ch*.06;
-    el.style.left=(x0+i*g+(grp[i]-grp[0])*gg)+'px';
+    el.style.left=(x0+xs[i])+'px';
     el.style.transform=`translateY(${-y}px) scale(${sc})`;
     el.style.zIndex=String(z);
     el.classList.toggle('focus',drag&&i===Math.round(FAN.f));
-    el.classList.toggle('armed',id===P.armed);
+    el.classList.toggle('armed',!multi&&id===P.armed);
   });
 }
 function fanSet(f){
   const w=document.getElementById('r-fan');if(!w||!FAN.N)return;
   f=Math.max(0,Math.min(FAN.N-1,f));FAN.f=f;
-  const el=w.children[Math.round(f)];if(el)P.focusId=P.userFocus=el.dataset.id;
+  const el=w.children[Math.round(f)];
+  if(el){P.focusId=el.dataset.id;if(w.dataset.multi!=='1')P.armed=P.focusId;}
   layoutFan();
 }
 document.addEventListener('pointerdown',e=>{
   const w=e.target.closest&&e.target.closest('#r-fan');if(!w||!FAN.N)return;
   const card=e.target.closest('.card');
-  FAN.drag=true;FAN.moved=false;FAN.sx=e.clientX;
-  if(card){FAN.downId=card.dataset.id;FAN.f0=[...w.children].indexOf(card);}
-  else{const r=w.getBoundingClientRect();FAN.f0=Math.max(0,Math.min(FAN.N-1,Math.floor((e.clientX-r.left-FAN.x0)/FAN.g)));FAN.downId=null;}
-  fanSet(FAN.f0);
+  FAN.down=true;FAN.drag=false;FAN.moved=false;FAN.fresh=false;FAN.f=null;FAN.sx=e.clientX;FAN.downId=null;
+  if(card){
+    FAN.downId=card.dataset.id;FAN.f0=[...w.children].indexOf(card);
+    if(w.dataset.multi!=='1'&&P.armed!==FAN.downId){P.armed=P.focusId=FAN.downId;FAN.fresh=true;rerender();} // first press: pick it up, and it stays big
+  }else{const r=w.getBoundingClientRect();FAN.f0=Math.max(0,Math.min(FAN.N-1,Math.round((e.clientX-r.left)/r.width*(FAN.N-1))));}
 });
 document.addEventListener('pointermove',e=>{
-  if(!FAN.drag)return;
-  if(Math.abs(e.clientX-FAN.sx)>10)FAN.moved=true;
-  if(FAN.moved)fanSet(FAN.f0+(e.clientX-FAN.sx)/FAN.g);
+  if(!FAN.down)return;
+  if(!FAN.moved&&Math.abs(e.clientX-FAN.sx)>10){FAN.moved=true;FAN.drag=true;}
+  if(FAN.drag)fanSet(FAN.f0+(e.clientX-FAN.sx)/FAN.gU);
 });
 function fanUp(cancel){
-  if(!FAN.drag)return;FAN.drag=false;FAN.f=null;
-  const S=P.state,G=S&&S.game;
-  if(G&&!cancel){
-    if(!FAN.moved)cardTap(P.focusId);
-    else if(G.turn===S.seat&&G.phase==='play'&&S.legal.includes(P.focusId))P.armed=P.focusId; // sliding to a card picks it up
-  }
+  if(!FAN.down)return;
+  const tap=!cancel&&!FAN.moved&&FAN.downId&&!FAN.fresh;
+  FAN.down=false;FAN.drag=false;FAN.f=null;
+  if(tap)cardTap(FAN.downId); // a second press on the card that's already up
   rerender();layoutFan();
 }
 document.addEventListener('pointerup',()=>fanUp(false));
 document.addEventListener('pointercancel',()=>fanUp(true));
 window.addEventListener('resize',()=>layoutFan());
 function cardTap(id){
-  const S=P.state,G=S&&S.game;if(!G||G.turn!==S.seat)return;
-  if(G.phase==='blind'){
+  const S=P.state,G=S&&S.game;if(!G)return;
+  const mine=G.turn===S.seat;
+  if(G.phase==='blind'&&mine){
     if(P.sel.includes(id))P.sel=P.sel.filter(x=>x!==id);else if(P.sel.length<5)P.sel.push(id);else flash('That’s 5 already — tap one again to take it back');
-  }else if(G.phase==='play'){
-    if(!S.legal.includes(id)){flash('You have to follow suit');return;}
-    if(P.armed===id){ // tapped the same card twice: play it
-      if(id==='JK'&&!G.trick.length&&G.contract.s==='NT'){flash('Name a suit for the joker below');return;}
-      playCard(id);return;
-    }
-    P.armed=id;
+    return;
   }
+  if(G.phase==='trick'){flash('Press “Next trick” first');return;}
+  if(G.phase!=='play'){P.armed=null;return;}   // just looking: press it again to put it back down
+  if(!mine){flash('Not your turn yet');return;}
+  if(!S.legal.includes(id)){flash('You have to follow suit');return;}
+  if(id==='JK'&&!G.trick.length&&G.contract.s==='NT'){flash('Pick the joker’s suit below');return;}
+  playCard(id);
 }
 
 /* ============================ boot ============================ */
