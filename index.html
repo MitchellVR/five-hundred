@@ -67,6 +67,10 @@ button:disabled{opacity:.3;cursor:default}
 .hero .who{font-size:1.25em}
 .bigstart{font-size:clamp(30px,3.6vw,68px);padding:.45em 1.3em;border-radius:.45em;font-weight:900;letter-spacing:.02em;box-shadow:0 .14em 0 #a8862f}
 .hero small{opacity:.85}
+.pch{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center;align-items:stretch;margin:.2em 0 .5em}
+.pq{flex-basis:100%;font-weight:800;color:var(--gold);text-align:center}
+.pch button{font-size:1em;text-align:center;padding:.5em .9em}
+.pch small{display:block;font-weight:500;font-size:.72em;opacity:.9}
 .showcase{--sc:clamp(120px,13vw,260px);flex:none;display:flex;gap:1.2vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:10px calc(50% - var(--sc)/2) 6px;scrollbar-width:none;cursor:grab;align-items:center}
 .showcase::-webkit-scrollbar{display:none}
 .showcase.dragging{cursor:grabbing;scroll-snap-type:none}
@@ -102,11 +106,14 @@ button:disabled{opacity:.3;cursor:default}
 
 .dk .card .red{color:#c8102e}
 /* ---------- home screen ---------- */
-.home{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;background:radial-gradient(ellipse at center,var(--felt) 0,var(--felt2) 70%,#0a2516 100%)}
-.home .logo{font-size:clamp(64px,14vw,150px);line-height:1}
-.home .tag{opacity:.85;margin-top:-8px;font-size:clamp(15px,2vw,24px)}
-.home .hb{width:min(92vw,520px);font-size:clamp(22px,3vw,34px);padding:.6em .8em;border-radius:.5em;font-weight:900}
-.home .hb small{display:block;font-weight:500;font-size:.5em;opacity:.8;margin-top:.2em}
+/* everything on the home screen always fits without scrolling: the buttons are big when there's room and shrink together when there isn't */
+.home{--lg:min(14vw,18vh,150px);--gap:min(14px,1.6vh);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap);padding:min(20px,2vh) 20px;text-align:center;background:radial-gradient(ellipse at center,var(--felt) 0,var(--felt2) 70%,#0a2516 100%)}
+.home .logo{font-size:var(--lg);line-height:1}
+.home .tag{opacity:.85;margin-top:calc(var(--gap)*-.6);font-size:min(22px,max(13px,2.6vh))}
+.hbs{--n:3;--bh:min(104px,calc((100vh - var(--lg) - 80px)/var(--n) - var(--gap)));display:flex;flex-direction:column;gap:var(--gap);width:min(92vw,520px)}
+@supports (height:1dvh){.hbs{--bh:min(104px,calc((100dvh - var(--lg) - 80px)/var(--n) - var(--gap)))}}
+.home .hb{width:100%;height:var(--bh);font-size:min(32px,calc(var(--bh)*.34));padding:0 .6em;border-radius:.45em;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.home .hb small{display:block;font-weight:500;font-size:.5em;opacity:.8;margin-top:.25em}
 .codein{font-size:clamp(34px,8vw,56px);text-align:center;letter-spacing:.3em;width:min(80vw,320px);padding:.2em;border-radius:12px;border:3px solid var(--gold);background:#fff;color:#111;font-weight:900}
 
 /* ---------- table screen during a game (TV) ---------- */
@@ -341,7 +348,7 @@ button:disabled{opacity:.3;cursor:default}
     G.phase='cut';G.turn=(G.dealer-1+G.np)%G.np;
     G.bids=Array(G.np).fill(null);G.passed=Array(G.np).fill(false);
     G.high=null;G.inkle=null;G.inkled=Array(G.np).fill(false);G.contract=null;
-    G.trick=[];G.gone=[];G.tricks=Array(G.np).fill(0);G.lastTrick=null;G.result=null;G.trickWinner=null;G.bidLog=[];G.out=-1;
+    G.trick=[];G.gone=[];G.log=[];G.tricks=Array(G.np).fill(0);G.lastTrick=null;G.result=null;G.trickWinner=null;G.bidLog=[];G.out=-1;
   }
   function cut(G,seat,at){
     if(G.phase!=='cut')err('Too late to cut');
@@ -437,7 +444,7 @@ button:disabled{opacity:.3;cursor:default}
   function finishTrick(G){
     if(G.phase!=='trick')return;
     const w=G.trickWinner,c=G.contract;
-    G.tricks[w]++;G.lastTrick={cards:G.trick,winner:w};(G.gone=G.gone||[]).push(...G.trick.map(p=>p.card));G.trick=[];G.trickWinner=null;
+    G.tricks[w]++;G.lastTrick={cards:G.trick,winner:w};(G.gone=G.gone||[]).push(...G.trick.map(p=>p.card));(G.log=G.log||[]).push(G.trick);G.trick=[];G.trickWinner=null;
     const done=G.hands.every((h,s)=>s===G.out||!h.length)||(c.nullo&&w===c.seat);
     if(done)scoreHand(G);else{G.phase='play';G.turn=w;}
   }
@@ -493,8 +500,10 @@ button:disabled{opacity:.3;cursor:default}
 <script id="bots">
 (function(root){
   const E=root.E;
-  const HELP4=3.2,HELP3=2.6;
+  const HELP4=3.5,HELP3=3.0; // tricks a bidder counts on from his partner and the 5-card blind
   const isTrumpC=(c,tr)=>c.s==='JK'||(!!tr&&tr!=='NT'&&E.effSuit(c,tr)===tr);
+
+  /* ---------- bidding ---------- */
   // rough count of the tricks this hand takes with s as trump
   function estimate(hand,s){
     let est=0,nt=0;
@@ -513,63 +522,143 @@ button:disabled{opacity:.3;cursor:default}
     const pInk=partner>=0?G.bidLog.filter(b=>b.seat===partner&&!b.pass&&!b.nullo).map(b=>b.s):[];
     let best=null;
     for(const s of E.SUITS){const e=estimate(h,s)+(pInk.includes(s)?1:0);if(!best||e>best.e)best={s,e};}
-    const help=(root.BOT_HELP&&root.BOT_HELP[G.np])||(G.np===4?HELP4:HELP3),can=Math.min(10,Math.floor(best.e+help)); // partner + the 5-card blind
-    let need=7;while(need<=10&&G.high&&E.bidValue(need,best.s)<=G.high.value)need++;      // the least that tops the table
-    const style=root.BOT_STYLE||'B';
-    if(need<=can)return{n:style==='A'?need:style==='C'?Math.max(need,can-1):can,s:best.s}; // one bid each: bid the hand's worth
+    const help=(root.BOT_HELP&&root.BOT_HELP[G.np])||(G.np===4?HELP4:HELP3),can=Math.min(10,Math.floor(best.e+help));
+    let need=7;while(need<=10&&G.high&&E.bidValue(need,best.s)<=G.high.value)need++; // the least that tops the table
+    if(need<=can)return{n:can,s:best.s};                                             // one bid each: bid the hand's worth
     if(G.rules.nullo&&(!G.high||E.NULLO>G.high.value)){
       const big=h.filter(c=>c.s==='JK'||c.r>=12).length,low=h.filter(c=>c.s!=='JK'&&c.r<=8).length;
       const mid=h.filter(c=>c.s!=='JK'&&c.r>=10).length;
       if(big===0&&mid<=1&&low>=7)return{nullo:true};
     }
-    if(!G.high&&!G.inkled[seat]&&best.e>=3){const v=E.bidValue(6,best.s);if(!G.inkle||v>G.inkle.value)return{n:6,s:best.s};}
+    if(!G.high&&best.e>=3){const v=E.bidValue(6,best.s);if(!G.inkle||v>G.inkle.value)return{n:6,s:best.s};}
     return 'pass';
   }
+
+  /* ---------- what a careful player keeps track of ---------- */
+  function know(G,seat){
+    const tr=G.contract.s,hand=G.hands[seat];
+    const tricks=(G.log||[]).concat(G.trick.length?[G.trick]:[]);
+    const gone=new Set(),voids=Array.from({length:G.np},()=>({}));
+    for(const t of tricks){
+      const led=E.effSuit(t[0].card,tr);
+      t.forEach((p,i)=>{gone.add(p.card.id);if(i>0&&E.effSuit(p.card,tr)!==led)voids[p.seat][led]=true;}); // didn't follow: he's out of that suit
+    }
+    const mine=new Set(hand.map(c=>c.id));
+    const buried=seat===G.contract.seat?new Set((G.discards||[]).map(c=>c.id)):new Set();    // the bidder knows what he buried
+    const out=E.makeDeck(G.np).filter(c=>!gone.has(c.id)&&!mine.has(c.id)&&!buried.has(c.id)); // cards somebody else may still hold
+    return{tr,out,voids};
+  }
+  // the highest card left in its suit
+  function isBoss(c,K){const s=E.effSuit(c,K.tr),p=E.power(c,K.tr,s);return !K.out.some(o=>E.effSuit(o,K.tr)===s&&E.power(o,K.tr,s)>p);}
+
+  /* ---------- burying after winning the blind ---------- */
+  function bury(G,seat){
+    const h=G.hands[seat],c=G.contract,tr=c.s;
+    if(c.nullo){const risk=x=>x.s==='JK'?99:x.r;return h.slice().sort((a,b)=>risk(b)-risk(a)).slice(0,E.BLIND).map(x=>x.id);}
+    const trumps=h.filter(x=>isTrumpC(x,tr)),side=h.filter(x=>!isTrumpC(x,tr));
+    const len=s=>side.filter(x=>x.s===s).length,hasA=s=>side.some(x=>x.s===s&&x.r===14);
+    // junk goes first, shortest suits first (to make a void); then lone kings; guarded kings, aces and trump stay
+    const val=x=>x.r===14?1000:x.r===13?(hasA(x.s)?900:500+len(x.s)*10):len(x.s)*20+x.r;
+    const order=side.slice().sort((a,b)=>val(a)-val(b)).concat(trumps.slice().sort((a,b)=>E.power(a,tr,tr)-E.power(b,tr,tr)));
+    return order.slice(0,E.BLIND).map(x=>x.id);
+  }
+
+  /* ---------- leading ---------- */
+  function lead(G,seat,L,K){
+    const tr=K.tr,T=tr==='NT'?null:tr,c=G.contract;
+    const myTeam=E.teamOf(G,seat),ours=myTeam===E.teamOf(G,c.seat);
+    const opps=[];for(let s=0;s<G.np;s++)if(E.teamOf(G,s)!==myTeam&&s!==G.out)opps.push(s);
+    const pw=x=>E.power(x,tr,E.effSuit(x,tr));
+    const trumps=L.filter(x=>isTrumpC(x,tr)).sort((a,b)=>pw(b)-pw(a)),side=L.filter(x=>!isTrumpC(x,tr));
+    const len=s=>side.filter(x=>x.s===s).length,lowOf=a=>a.slice().sort((x,y)=>x.r-y.r)[0];
+    const longest=a=>{const s=[...new Set(a.map(x=>x.s))].sort((p,q)=>len(q)-len(p))[0];return lowOf(a.filter(x=>x.s===s));};
+    if(!T){ // no trump
+      const sure=side.filter(x=>isBoss(x,K)).sort((a,b)=>b.r-a.r);
+      if(sure.length)return sure[0];
+      const jk=L.find(x=>x.s==='JK');
+      if(jk&&(ours||!side.length))return jk;
+      return longest(side);
+    }
+    const oppsHaveTrump=K.out.some(x=>isTrumpC(x,tr))&&opps.some(o=>!K.voids[o][T]);
+    const ruffRisk=s=>oppsHaveTrump&&opps.some(o=>K.voids[o][s]&&!K.voids[o][T]);
+    const sure=side.filter(x=>isBoss(x,K)&&!ruffRisk(x.s)).sort((a,b)=>b.r-a.r);
+    if(ours){
+      if(oppsHaveTrump&&trumps.length){
+        if(isBoss(trumps[0],K))return trumps[0];              // pull trump from the top
+        if(seat!==c.seat)return trumps[0];                     // bidder's partner: lead trump to him
+        if(trumps.length>=3)return trumps[trumps.length-1];    // bidder missing the top one: force it out with a small one
+      }
+      if(sure.length)return sure[0];                           // then cash what's good
+      if(side.length)return longest(side);
+      return trumps[oppsHaveTrump?trumps.length-1:0];
+    }
+    if(sure.length)return sure[0];                             // defenders: cash aces before they get trumped
+    const single=side.filter(x=>len(x.s)===1&&x.r<13);
+    if(single.length&&trumps.length)return lowOf(single);      // a short suit sets up a trump trick later
+    if(side.length){const safe=side.filter(x=>!ruffRisk(x.s));return longest(safe.length?safe:side);}
+    return trumps[trumps.length-1];
+  }
+
+  /* ---------- following ---------- */
+  function follow(G,seat,L,K){
+    const tr=K.tr,T=tr==='NT'?null:tr,led=E.effSuit(G.trick[0].card,tr);
+    const pwl=x=>E.power(x,tr,led);
+    const best=G.trick.reduce((m,p)=>pwl(p.card)>pwl(m.card)?p:m),bp=pwl(best.card);
+    const myTeam=E.teamOf(G,seat),partnerWins=G.np===4&&E.teamOf(G,best.seat)===myTeam;
+    const active=E.activeCount(G),last=G.trick.length===active-1;
+    const oppLater=[];let s=seat;for(let i=G.trick.length+1;i<active;i++){s=E.nextActive(G,s);if(E.teamOf(G,s)!==myTeam)oppLater.push(s);}
+    const asc=L.slice().sort((a,b)=>pwl(a)-pwl(b)||a.r-b.r);
+    const holds=()=>{ // will the card that's winning now still be winning at the end?
+      if(!oppLater.length)return true;
+      const bs=E.effSuit(best.card,tr);
+      if(K.out.some(o=>E.effSuit(o,tr)===bs&&E.power(o,tr,led)>bp))return false;
+      return !(T&&bs!==T&&K.out.some(o=>isTrumpC(o,tr))&&oppLater.some(o=>K.voids[o][led]&&!K.voids[o][T]));
+    };
+    if(L.some(x=>E.effSuit(x,tr)===led)){
+      const winners=asc.filter(x=>pwl(x)>bp);
+      if(!winners.length)return asc[0];
+      const top=winners[winners.length-1];
+      if(partnerWins)return last||holds()||!isBoss(top,K)?asc[0]:top; // leave partner's trick alone unless it's in danger and mine is sure
+      if(last)return winners[0];                                       // last to play: win it cheap
+      if(isBoss(top,K))return top;
+      return G.trick.length===1?asc[0]:top;                            // second hand low, third hand high
+    }
+    const side=L.filter(x=>!isTrumpC(x,tr));
+    const shed=()=>{ // throw away from the shortest suit, never a good card if it can be helped
+      if(!side.length)return asc[0];
+      const len=q=>side.filter(x=>x.s===q).length,junk=side.filter(x=>!isBoss(x,K)),pool=junk.length?junk:side;
+      return pool.slice().sort((a,b)=>(len(a.s)-len(b.s))||(a.r-b.r))[0];
+    };
+    if(partnerWins&&(last||holds()))return shed();
+    const over=asc.filter(x=>isTrumpC(x,tr)&&pwl(x)>bp);
+    if(over.length)return over[0];                                     // trump in with the smallest that does the job
+    return shed();
+  }
+
   function playNullo(G,seat,L,led,tr){
     const c=G.contract,rk=x=>x.s==='JK'?99:x.r,pw=x=>E.power(x,tr,led);
     const asc=L.slice().sort((a,b)=>rk(a)-rk(b)),noJ=asc.filter(x=>x.s!=='JK');
-    if(!G.trick.length)return noJ[0]||asc[0];                       // lead low
+    if(!G.trick.length)return noJ[0]||asc[0];
     const best=G.trick.reduce((m,p)=>pw(p.card)>pw(m.card)?p:m),bp=pw(best.card);
-    const follow=L.some(x=>E.effSuit(x,tr)===led);
+    const canFollow=L.some(x=>E.effSuit(x,tr)===led);
     const under=asc.filter(x=>pw(x)<bp),dump=noJ.length?noJ[noJ.length-1]:asc[0];
-    if(seat===c.seat)return follow?(under.length?under[under.length-1]:asc[0]):dump; // duck as high as is safe
+    if(seat===c.seat)return canFollow?(under.length?under[under.length-1]:asc[0]):dump;
     const bidderPlayed=G.trick.some(p=>p.seat===c.seat);
-    if(!follow)return dump;
-    if(bidderPlayed&&best.seat===c.seat)return under.length?under[under.length-1]:asc[0]; // stay under him
+    if(!canFollow)return dump;
+    if(bidderPlayed&&best.seat===c.seat)return under.length?under[under.length-1]:asc[0];
     if(bidderPlayed)return asc[asc.length-1];
-    return asc[0];                                                  // he plays after me: make him beat it
+    return asc[0];
   }
   function move(G,seat){
     const h=G.hands[seat];
     if(G.phase==='cut'){E.cut(G,seat,Math.random()<.65?6+Math.floor(Math.random()*(G.deck.length-12)):0);return{kind:'cut'};}
     if(G.phase==='bidding'){const b=bid(G,seat),hand=h.slice();E.bid(G,seat,b);return{kind:'bid',bid:b,hand};}
-    const tr=G.contract.s;
-    if(G.phase==='blind'){
-      let order;
-      if(G.contract.nullo){const risk=c=>c.s==='JK'?99:c.r;order=h.slice().sort((a,b)=>risk(b)-risk(a));}
-      else{const keep=c=>c.s==='JK'?3000:isTrumpC(c,tr)?1000+E.power(c,tr,tr):c.r===14?300:c.r===13?160:c.r;order=h.slice().sort((a,b)=>keep(a)-keep(b));}
-      E.discard(G,seat,order.slice(0,E.BLIND).map(c=>c.id));return{kind:'blind'};
-    }
-    const legal=E.legal(G,seat),L=h.filter(c=>legal.includes(c.id));
-    const led=G.trick.length?E.effSuit(G.trick[0].card,tr):null;
-    const pw=c=>E.power(c,tr,led||E.effSuit(c,tr));
+    if(G.phase==='blind'){E.discard(G,seat,bury(G,seat));return{kind:'blind'};}
+    const tr=G.contract.s,legal=E.legal(G,seat),L=h.filter(c=>legal.includes(c.id));
     let pick;
-    if(G.contract.nullo)pick=playNullo(G,seat,L,led,tr);
-    else if(!G.trick.length){
-      const ours=E.teamOf(G,seat)===E.teamOf(G,G.contract.seat);
-      const trumps=L.filter(c=>isTrumpC(c,tr)).sort((a,b)=>pw(b)-pw(a));
-      const aces=L.filter(c=>!isTrumpC(c,tr)&&c.r===14);
-      if(ours&&trumps.length&&pw(trumps[0])>=998)pick=trumps[0];
-      else if(aces.length)pick=aces[0];
-      else if(ours&&trumps.length>=2)pick=trumps[0];
-      else pick=L.filter(c=>!isTrumpC(c,tr)).sort((a,b)=>a.r-b.r)[0]||L.slice().sort((a,b)=>pw(a)-pw(b))[0];
-    }else{
-      const best=G.trick.reduce((m,p)=>E.power(p.card,tr,led)>E.power(m.card,tr,led)?p:m);
-      const partnerWins=G.np===4&&E.teamOf(G,best.seat)===E.teamOf(G,seat);
-      const winners=L.filter(c=>pw(c)>E.power(best.card,tr,led)).sort((a,b)=>pw(a)-pw(b));
-      const low=L.slice().sort((a,b)=>(isTrumpC(a,tr)-isTrumpC(b,tr))||(pw(a)-pw(b))||(a.r-b.r))[0];
-      pick=partnerWins||!winners.length?low:winners[0];
-    }
+    if(L.length===1)pick=L[0];
+    else if(G.contract.nullo)pick=playNullo(G,seat,L,G.trick.length?E.effSuit(G.trick[0].card,tr):null,tr);
+    else{const K=know(G,seat);pick=(G.trick.length?follow(G,seat,L,K):lead(G,seat,L,K))||L[0];}
     let js;
     if(pick.s==='JK'&&!G.trick.length&&tr==='NT'){const cnt={};h.forEach(c=>{if(c.s!=='JK')cnt[c.s]=(cnt[c.s]||0)+1;});js=E.SUITS.slice().sort((a,b)=>(cnt[b]||0)-(cnt[a]||0))[0];}
     E.play(G,seat,pick.id,js);return{kind:'play'};
@@ -825,6 +914,7 @@ function onMsg(id,m){
     case 'leave':if(!G){H.seats=H.seats.filter(x=>x.name!==name);me.seat=null;cleanPair();}break;
     case 'shuffle':if(!G)shuffleSeats();break;
     case 'partner':if(!G)setPartner(name,m.name);break;
+    case 'pair':if(!G){if(m.a&&m.b)setPartner(m.a,m.b);else H.pair=null;}break;
     case 'opt':hostOpt(m.k,m.v,true);break;
     case 'start':startNow(!!m.three,true);break;
     case 'cut':E.cut(G,seat,m.at);break;
@@ -835,10 +925,12 @@ function onMsg(id,m){
     case 'nexttrick':nextTrick();return;
     case 'next':if(G&&G.phase==='handover'){E.nextHand(G);H.undo=null;}break;
     case 'newgame':if(G&&G.phase==='gameover'){H.G=E.newGame(G.players,ruleOpts());H.undo=null;}break;
-    case 'lobby':if(G&&G.phase==='gameover')H.G=null;break;
+    case 'lobby':if(G&&G.phase==='gameover')toLobby();break;
   }
   update();
 }
+// back in the lobby only the people stay seated; the computer fills in again when the next game starts
+function toLobby(){H.G=null;H.seats=H.seats.filter(s=>s.kind!=='bot');cleanPair();}
 function shuffleSeats(){const a=H.seats;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}H.pair=null;}
 function setPartner(a,b){if(a===b||!H.seats.some(s=>s.name===a)||!H.seats.some(s=>s.name===b))return;H.pair=[a,b];}
 function cleanPair(){if(H.pair&&!H.pair.every(n=>H.seats.some(s=>s.name===n)))H.pair=null;}
@@ -923,11 +1015,11 @@ function kick(name){H.seats=H.seats.filter(s=>s.name!==name);for(const c of conn
 function tableReset(kind){
   P.menu=false;clearTimeout(botTimer);botKey='';H.undo=null;P.seen=new Map();
   if(kind==='new'&&H.G)H.G=E.newGame(H.G.players,ruleOpts());
-  else if(kind==='lobby')H.G=null;
+  else if(kind==='lobby')toLobby();
   else if(kind==='all'){for(const c of conns.values())c.seat=null;H.seats=[];H.G=null;H.pair=null;}
   update();
 }
-function hostNext(){H.undo=null;if(H.G.phase==='handover')E.nextHand(H.G);else if(H.G.phase==='gameover')H.G=null;update();}
+function hostNext(){H.undo=null;if(H.G.phase==='handover')E.nextHand(H.G);else if(H.G.phase==='gameover')toLobby();update();}
 
 /* ---- computer players ---- */
 let botTimer=null,botKey='';
@@ -1039,9 +1131,9 @@ function hostLobby(){
   h+='<div class="hero">';
   if(humans){
     h+=`<div class="who">${mine?`${CHAR[mine]} You’re <b>${esc(mine)}</b>.`:`${n} at the table.`}</div>`+
+       pairChooser(order.map(x=>x?x.name:null),H.seats)+
        `<button class="bigstart pulse" onclick="startNow()">▶ START GAME</button>`+
-       `<small>${n<4?'The computer fills the empty chairs. Partners sit across from each other.':'Everybody’s here. Partners sit across from each other.'}</small>`;
-    if(n===3)h+=`<button class="ghost" onclick="startNow(true)">Deal 3-handed instead</button>`;
+       `<small>${n===1?'The computer plays the other three hands. Your partner sits across from you.':n<4?'The computer fills the empty chairs.':'Everybody’s here. Partners sit across from each other.'}</small>`;
   }else h+='<div class="step">👇 Tap your card to sit down</div>';
   h+=`<button class="invite" onclick="invite()">📨 Invite friends — table ${esc(H.code)}</button></div>`;
   h+='<div class="showcase" id="showcase">'+ROSTER.map(nm=>{
@@ -1053,13 +1145,41 @@ function hostLobby(){
   [0,2,1,3].forEach(i=>{
     const s=order[i],team=i%2?'tb':'ta';
     if(s)h+=`<div class="slot full ${team}">${sampleCard(s.name)}<div><div class="who">${CHAR[s.name]} ${esc(s.name)}</div><div class="sub">${seatLabel(s)}</div></div><span class="sbtns">`+
-      (mine&&s.name!==mine&&myIdx%2!==i%2?`<button onclick="hostPartner('${s.name}')">🤝 Partner</button>`:'')+`<button class="ghost" onclick="kick('${s.name}')">✕</button></span></div>`;
+      (n===4&&mine&&s.name!==mine&&myIdx%2!==i%2?`<button onclick="hostPartner('${s.name}')">🤝 Partner</button>`:'')+`<button class="ghost" onclick="kick('${s.name}')">✕</button></span></div>`;
     else h+=`<div class="slot ${team}"><div class="sub">Open chair — computer</div></div>`;
   });
-  h+=`</div><div class="small" style="margin-top:.5em">Gold pair vs. blue pair.</div><div class="acts"><button class="ghost" onclick="shuffleSeats();update()" ${n<2?'disabled':''}>🔀 Pick partners for us</button><button class="ghost" onclick="tableReset('all')">🧹 Clear the table</button></div></div>`;
+  h+=`</div><div class="small" style="margin-top:.5em">Gold pair vs. blue pair.</div><div class="acts"><button class="ghost" onclick="shuffleSeats();update()" ${n<4?'disabled':''}>🔀 Pick partners for us</button><button class="ghost" onclick="tableReset('all')">🧹 Clear the table</button></div></div>`;
   h+='<div><h2>House rules</h2>'+optsHTML(H.opts,'hostOpt')+'</div>';
   h+=`<div class="joinbox"><h2>Friends join</h2><div class="qr" id="qr" onclick="invite()" style="cursor:pointer"></div><button onclick="invite()" style="margin:.2em 0 .6em">📨 Share the link</button><div class="small">Tap the QR code or the button to text a link. Or they can</div>go to <div class="site">${esc(site)}</div>tap <b>Join a table</b>, type <div class="code" style="font-size:2.2em">${esc(H.code)}</div>${hostError?`<div class="small" style="color:#ff8a80">${esc(hostError)}</div>`:''}</div>`;
   return h+'</div></div>';
+}
+// With 2 or 3 people at the table, they choose how the computer fits in.
+function pairChooser(order,seats){
+  const people=seats.filter(s=>s.kind!=='bot').map(s=>s.name);
+  if(people.length!==seats.length)return '';
+  if(people.length===2){
+    const [a,b]=people,together=order.indexOf(a)%2===order.indexOf(b)%2;
+    return `<div class="pch"><div class="pq">How do you two want to play?</div>`+
+      `<button class="${together?'picked':'ghost'}" onclick="pairPick('${a}','${b}')">🤝 Together<small>${esc(a)} &amp; ${esc(b)} against two computer players</small></button>`+
+      `<button class="${together?'ghost':'picked'}" onclick="pairPick()">⚔️ Against each other<small>each of you gets a computer partner</small></button></div>`;
+  }
+  if(people.length===3){
+    const solo=people.find(n=>!order[(order.indexOf(n)+2)%4]);
+    return `<div class="pch"><div class="pq">Who gets the computer for a partner?</div>`+
+      people.map(n=>{const o=people.filter(x=>x!==n);return `<button class="${solo===n?'picked':'ghost'}" onclick="pairPick('${o[0]}','${o[1]}')">${CHAR[n]} ${esc(n)}</button>`;}).join('')+
+      `<button class="ghost" onclick="pairRandom()">🔀 Pick for us</button></div>`;
+  }
+  return '';
+}
+function pairPick(a,b){
+  if(JOINMODE){send({t:'pair',a,b});return;}
+  if(a&&b)setPartner(a,b);else H.pair=null;
+  update();
+}
+function pairRandom(){
+  const people=(JOINMODE?P.state.seats:H.seats).filter(s=>s.kind!=='bot').map(s=>s.name);
+  const solo=people[Math.floor(Math.random()*people.length)],o=people.filter(x=>x!==solo);
+  pairPick(o[0],o[1]);
 }
 function hostPartner(name){const lc=conns.get('local');if(lc&&lc.seat){setPartner(lc.seat,name);update();}}
 let showDragged=false,showLeft=null;
@@ -1117,18 +1237,18 @@ let HOMESCREEN=false,homeJoin=false;
 function renderHome(){
   HOMESCREEN=true;
   const saved=hostLoad(),last=lsGet('five00-lastjoin');
-  let h='<div class="home"><div class="logo serif">500</div><div class="tag">Mitchell &amp; Friends</div>';
+  let h='<div class="home"><div class="logo serif">500</div><div class="tag">Mitchell &amp; Friends</div>',b=[];
   if(homeJoin){
-    h+=`<div class="big">Type the table’s 4-digit code</div><input class="codein" id="codein" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="····" oninput="if(this.value.replace(/\\D/g,'').length>=4)joinCode()">`+
-       `<button class="hb" onclick="joinCode()">Join ▶</button><button class="hb ghost" onclick="homeJoin=false;renderHome()">Back</button>`;
+    h+=`<div class="big">Type the table’s 4-digit code</div><input class="codein" id="codein" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="····" oninput="if(this.value.replace(/\\D/g,'').length>=4)joinCode()">`;
+    b.push(`<button class="hb" onclick="joinCode()">Join ▶</button>`,`<button class="hb ghost" onclick="homeJoin=false;renderHome()">Back</button>`);
   }else{
-    if(saved&&saved.seats.length)h+=`<button class="hb pulse" onclick="startHost(false)">↩ Back to my table<small>Table ${esc(saved.code)}${saved.G?' — game in progress':''}</small></button>`;
-    if(last)h+=`<button class="hb ghost" onclick="location.href=siteURL()+'?join=${esc(last)}'">↩ Rejoin table ${esc(last)}</button>`;
-    h+=`<button class="hb ${saved&&saved.seats.length?'':'pulse'}" onclick="startHost(true)">▶ Play the computer<small>Pick your card and go</small></button>`+
-       `<button class="hb" onclick="startHost(true)">🪑 Start a new table<small>You get a 4-digit code for your friends</small></button>`+
-       `<button class="hb" onclick="homeJoin=true;renderHome()">🔑 Join a table<small>Type the code from a friend’s screen</small></button>`;
+    if(saved&&saved.seats.length)b.push(`<button class="hb pulse" onclick="startHost(false)">↩ Back to my table<small>Table ${esc(saved.code)}${saved.G?' — game in progress':''}</small></button>`);
+    if(last)b.push(`<button class="hb ghost" onclick="location.href=siteURL()+'?join=${esc(last)}'">↩ Rejoin table ${esc(last)}</button>`);
+    b.push(`<button class="hb ${saved&&saved.seats.length?'':'pulse'}" onclick="startHost(true)">▶ Play the computer<small>Pick your card and go</small></button>`,
+       `<button class="hb" onclick="startHost(true)">🪑 Start a new table<small>You get a 4-digit code for your friends</small></button>`,
+       `<button class="hb" onclick="homeJoin=true;renderHome()">🔑 Join a table<small>Type the code from a friend’s screen</small></button>`);
   }
-  app.innerHTML=h+'</div>';
+  app.innerHTML=h+`<div class="hbs" style="--n:${b.length+(homeJoin?2:0)}">${b.join('')}</div></div>`;
   if(homeJoin){const i=document.getElementById('codein');if(i)i.focus();}
 }
 function startHost(fresh){HOMESCREEN=false;if(fresh)lsSet(SAVE_KEY,null);initHost(fresh);}
@@ -1257,14 +1377,14 @@ function simpleScreen(S,G,me){
   }else if(!G){
     const order=S.order,myIdx=order.indexOf(me),n=S.seats.length;
     h+=`<div class="pstatus">${CHAR[me]} You’re in, ${esc(me)}! Table ${esc(S.code)}</div><div class="pmain">`;
-    h+=`<div class="center"><button class="bigstart pulse" onclick="send({t:'start'})">▶ START GAME</button><div class="small" style="margin-top:8px">${n<4?'Wait for everybody — or start now and the computer fills the empty chairs.':'Everybody’s here.'}</div></div>`;
+    h+=`<div class="center">${pairChooser(order,S.seats)}<button class="bigstart pulse" onclick="send({t:'start'})">▶ START GAME</button><div class="small" style="margin-top:8px">${n<4?'Wait for everybody — or start now and the computer fills the empty chairs.':'Everybody’s here.'}</div></div>`;
     h+='<div class="box"><h3>At the table</h3>';
     [0,2,1,3].forEach(i=>{
       const nm=order[i],st=nm&&S.seats.find(s=>s.name===nm);
       h+=`<div class="prow"><span>${i%2?'🔵':'🟡'} ${nm?CHAR[nm]+' '+esc(nm)+(nm===me?' (you)':'')+(st.kind==='bot'?' 🤖':st.online?'':' · offline'):'<i style="opacity:.6">open chair — computer</i>'}</span>`+
-        (nm&&nm!==me&&myIdx%2!==i%2?`<button onclick="send({t:'partner',name:'${nm}'})">🤝 Be my partner</button>`:'')+'</div>';
+        (n===4&&nm&&nm!==me&&myIdx%2!==i%2?`<button onclick="send({t:'partner',name:'${nm}'})">🤝 Be my partner</button>`:'')+'</div>';
     });
-    h+=`<div class="small">🟡 pair vs 🔵 pair. Partners sit across from each other.</div><p><button class="ghost" onclick="send({t:'shuffle'})">🔀 Pick partners for us</button> <button onclick="invite()">📨 Invite a friend</button></p></div>`;
+    h+=`<div class="small">🟡 pair vs 🔵 pair. Partners sit across from each other.</div><p>${n===4?`<button class="ghost" onclick="send({t:'shuffle'})">🔀 Pick partners for us</button> `:''}<button onclick="invite()">📨 Invite a friend</button></p></div>`;
     h+='<div class="box" style="text-align:left"><h3 class="center">House rules</h3>'+optsHTML(S.opts,'setOpt')+'</div>';
     h+=`<p class="center"><button class="ghost" onclick="forgetName()">That’s not me</button></p></div>`;
   }else h+=`<div class="pstatus">${esc(statusText(G,-1))}</div><p class="center small">You’re watching this game.</p>`;
