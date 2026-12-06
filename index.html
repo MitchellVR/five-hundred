@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .th-ben .cap{color:#5ff3ff;text-shadow:0 0 .4em #5ff3ff;font-style:italic;text-transform:uppercase;letter-spacing:.02em}
 
 /* ---------- host (TV) ---------- */
-.host{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at center,var(--felt) 0,var(--felt2) 70%,#0a2516 100%)}
+.host{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at center,var(--felt) 0,var(--felt2) 70%,#0a2516 100%)}
 .hbar{display:flex;align-items:center;gap:1.2vw;padding:1vh 1.5vw;background:rgba(0,0,0,.35);font-size:1.6vw}
 .logo{font-size:2.6vw;font-weight:800;color:var(--gold);letter-spacing:.04em}
 .scores{display:flex;gap:1vw;margin-left:auto}
@@ -139,8 +139,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .srow{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}.srow span{overflow:hidden;text-overflow:ellipsis}
 .srow b{color:var(--gold);font-size:17px}.srow b.neg,.tvscores b.neg{color:#ff8a80}
 .sct{margin-top:4px;font-weight:700;color:#ddd;font-size:12.5px}
-.mini{position:relative;width:170px;height:128px;flex:none}
-.mini .felt{position:absolute;left:34px;right:34px;top:30px;bottom:30px;border-radius:50%;background:radial-gradient(#2f8a52,#17532f);border:3px solid #6b4423;box-shadow:inset 0 0 10px #000,0 3px 8px rgba(0,0,0,.5)}
+.mini{position:relative;width:180px;height:140px;flex:none}
+.mini .felt{position:absolute;left:38px;right:38px;top:40px;bottom:30px;border-radius:50%;background:radial-gradient(#2f8a52,#17532f);border:3px solid #6b4423;box-shadow:inset 0 0 10px #000,0 3px 8px rgba(0,0,0,.5)}
 .ms{position:absolute;text-align:center;width:64px;font-size:10.5px;line-height:1.1}
 .ms .face{font-size:26px;position:relative;display:inline-block;line-height:1.1}
 .ms .face i{position:absolute;right:-9px;bottom:-3px;font-size:12px;font-style:normal}
@@ -148,8 +148,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ms.turn .face{filter:drop-shadow(0 0 6px #ffd54a);animation:bob .9s infinite}
 @keyframes bob{50%{transform:translateY(-4px)}}
 .ms .mn{font-weight:800;text-shadow:0 1px 2px #000}
+.mb{display:flex;justify-content:center;align-items:center;height:12px;margin-bottom:1px}
+.mb span{width:6px;height:10px;margin-left:-2px;border-radius:1px;background:repeating-linear-gradient(45deg,#7a1f2b 0 2px,#5c1520 2px 4px);border:1px solid var(--gold)}
+.mb em{font-style:normal;font-size:9px;font-weight:800;margin-left:3px;opacity:.85}
 .ms .mt{background:#fff;color:#111;border-radius:6px;padding:0 4px;display:inline-block;font-weight:800;margin-top:1px}
-.ms-bottom{left:53px;bottom:-14px}.ms-top{left:53px;top:-8px}.ms-left{left:-10px;top:36px}.ms-right{right:-10px;top:36px}
+.ms-bottom{left:58px;bottom:-14px}.ms-top{left:58px;top:-10px}.ms-left{left:-10px;top:40px}.ms-right{right:-10px;top:40px}
 .pcenter{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 10px;min-height:0}
 .ptable{position:relative;height:min(31vh,330px);min-height:190px}
 .pt{position:absolute;transform:translate(-50%,-50%);text-align:center}
@@ -198,6 +201,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .youbar{background:rgba(0,0,0,.4);border:2px solid var(--gold);border-radius:.8vw;padding:.6vw 1vw;font-size:1.4vw;margin-bottom:.8vw;display:flex;gap:1vw;align-items:center;flex-wrap:wrap}
 .youbar.step{animation:pulse 1.4s infinite}.youbar span{opacity:.75;font-size:.85em}
 .menubtn{font-size:14px;font-weight:800}
+.tvmenu{top:auto;margin-top:calc(var(--hb,0px));right:1.5vw;top:7vh;width:auto;min-width:260px}
+.host{position:relative}
 .menu{position:absolute;right:10px;top:52px;z-index:30;background:#132d1f;border:2px solid var(--gold);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);width:250px}
 .menu button{text-align:left;font-size:16px}.menu small{display:block;font-weight:400;font-size:12px;opacity:.75}
 .jkmove{display:flex;justify-content:center;align-items:center;gap:10px;font-size:13px;margin:-2px 0 4px}.jkmove button{padding:4px 14px;font-size:16px}
@@ -533,7 +538,9 @@ let peer=null,trickTimer=null,hostError='';
 
 function hostSave(){try{localStorage.setItem('five00-host',JSON.stringify({...H,saved:Date.now()}));}catch(e){}}
 function hostLoad(){
+  if(params.get('reset')){try{localStorage.removeItem('five00-host');}catch(e){}history.replaceState(null,'',siteURL()+'?host=1');return null;}
   try{const s=JSON.parse(localStorage.getItem('five00-host')||'null');
+    if(s&&s.seats&&!s.seats.some(x=>x.kind!=='bot')){s.G=null;s.seats=[];} // never come back to a table with only computers
     if(s&&Date.now()-s.saved<18*3600e3){s.seats.forEach(x=>{x.online=x.kind==='bot';x.voice=null;});delete s.saved;return s;}}catch(e){}
   return null;
 }
@@ -735,7 +742,12 @@ function renderHost(){
   const G=H.G;
   let h=`<div class="host"><div class="hbar"><span class="logo serif">500</span><span style="opacity:.8">Mitchell &amp; Friends</span>`;
   h+=`<button class="hbtn" style="margin-left:auto" onclick="toggleSound()" title="Sound on/off">${SND.on?'🔊':'🔇'}</button>`;
+  h+=`<button class="hbtn" style="font-weight:800" onclick="P.menu=!P.menu;renderHost()">☰ Menu</button>`;
   h+='</div>';
+  if(P.menu)h+=`<div class="menu tvmenu">${G?`<button onclick="tableReset('new')">🔄 New game <small>same players, new deal</small></button>`:''}`+
+    `<button onclick="tableReset('lobby')">🏠 Back to the lobby <small>change players or seats</small></button>`+
+    `<button onclick="tableReset('all')">🧹 Reset everything <small>empty table, start over</small></button>`+
+    `<button class="ghost" onclick="P.menu=false;renderHost()">Close</button></div>`;
   if(!G)h+=hostLobby();else h+=hostTable(G);
   h+='</div>';
   app.innerHTML=h;
@@ -956,7 +968,9 @@ function miniTable(G,S,me){
     let tag='';
     if(G.phase==='bidding'&&G.bids[s])tag=G.bids[s]==='pass'?'Pass':bidHTML(G.bids[s]);
     else if(G.contract)tag=G.tricks[s]+(G.tricks[s]===1?' trick':' tricks');
-    h+=`<div class="ms ms-${pos} ${turn?'turn':''}"><div class="face">${CHAR[n]}${kindOf(S,n)==='bot'?'<i>🤖</i>':''}${s===G.dealer?'<u>D</u>':''}</div>`+
+    const left=G.counts?G.counts[s]:0;
+    const backs=s===me?'':`<div class="mb">${'<span></span>'.repeat(left)}<em>${left}</em></div>`;
+    h+=`<div class="ms ms-${pos} ${turn?'turn':''}">${pos==='bottom'?'':backs}<div class="face">${CHAR[n]}${kindOf(S,n)==='bot'?'<i>🤖</i>':''}${s===G.dealer?'<u>D</u>':''}</div>`+
       `<div class="mn">${s===me?'You':esc(n)}${G.contract&&G.contract.seat===s?' ★':''}</div>${tag?`<div class="mt">${tag}</div>`:''}</div>`;
   });
   return h+'</div>';
