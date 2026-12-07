@@ -289,10 +289,10 @@ button:disabled{opacity:.3;cursor:default}
 .bidgrid button .red,.bpick button .red{color:#c8102e}
 .bidgrid button.picked,.bpick button.picked{background:#ffd54a;box-shadow:0 0 0 3px #fff}
 /* small screens: pick the suit, then how many */
-.bpick{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding-bottom:2px}
+.bpick{position:absolute;inset:0;margin:auto;max-width:640px;display:flex;flex-direction:column;justify-content:center;gap:min(10px,3cqh)}
 .bpick .row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-.bpick button{padding:0;height:min(44px,24cqh);font-size:19px;background:rgba(255,255,255,.93);color:#111}
-.bpick .lab{font-size:12px;opacity:.85;text-align:center;font-weight:700}
+.bpick button{padding:0;height:min(76px,26cqh);font-size:min(30px,11cqh);background:rgba(255,255,255,.93);color:#111}
+.bpick .lab{font-size:min(18px,7cqh);opacity:.85;text-align:center;font-weight:700}
 .ptable{position:absolute;inset:0;--tc:54px}
 @supports (width:1cqw){.ptable{--tc:min(30cqw,33cqh,150px)}}
 .pt{position:absolute;transform:translate(-50%,-50%);text-align:center}
@@ -1699,7 +1699,7 @@ function drawArea(G,me){
 function bidOK(G,seat,n,s){const v=E.bidValue(n,s);return n===6?!(G.high||G.inkled[seat]||(G.inkle&&v<=G.inkle.value)):v>(G.high?G.high.value:0);}
 function bidPicker(G,seat,pb){
   const NS=[6,7,8,9,10];
-  if(innerHeight<640){ // a short screen: pick the suit, then how many
+  { // pick the suit, then how many — on every screen
     const s0=P.pbS,n0=P.pbN,who=x=>x===seat?'you':N(G.players[x]);
     return `<div class="bpick"><div class="lab">${G.high?`To beat: ${bidHTML(G.high)} (${who(G.high.seat)})`:G.inkle?`${who(G.inkle.seat)} inkled ${suitSpan(G.inkle.s)} — nobody has bid yet`:'Nobody has bid yet'}</div>`+
       '<div class="row">'+E.BID_SUITS.map(s=>`<button class="${s0===s?'picked':''}" ${(n0?bidOK(G,seat,n0,s):NS.some(n=>bidOK(G,seat,n,s)))?'':'disabled'} onclick="pickS('${s}')">${suitSpan(s)}</button>`).join('')+'</div>'+
@@ -1785,7 +1785,7 @@ function gameScreen(S,G,me,seat){
     act=G.phase==='gameover'?`<button class="ghost" onclick="send({t:'lobby'})">Lobby</button><button class="pulse" onclick="send({t:'newgame'})">New game ▶</button>`
       :(nd=>`<button class="pulse" onclick="send({t:'next'})">Next hand ▶ <small>${who(nd)} ${nd===seat?'deal':'deals'}</small></button>`)(G.rules.fourHands?(G.dealer+1)%G.np:G.result.nextDealer);
   }
-  if(S.canUndo)act+=`<button class="ghost" style="flex:.7" onclick="send({t:'undo'})">↩ Undo bid</button>`;
+  if(S.canUndo)act=`<button class="ghost" style="flex:.7" onclick="send({t:'undo'})">↩ Undo bid</button>`+act; // the main button stays on the right
   const dealing=S.opts.dealAnim&&Date.now()-P.dealAt<900&&G.phase==='bidding';
   const following=G.phase==='play'&&myTurn&&legal.size<hand.length; // have to follow suit: the playable cards all stand up together
   const tsuit=sortSuit&&sortSuit!=='NT'?sortSuit:null;let gi=0,lastS=null;
