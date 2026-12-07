@@ -315,6 +315,14 @@ button:disabled{opacity:.3;cursor:default}
 .laycards{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}.laycards .card{--cw:min(13vw,10vh,64px)}
 .pmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.75;font-weight:700;text-align:center}
 .resbox{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:14px}
+.resbox{font-size:min(4.8vw,2.9vh,26px);padding:0 2px;gap:.5em}
+.resbox .big{font-size:1.45em}
+.resbox table{width:100%;max-width:640px;margin:.3em auto!important}
+.resbox td,.resbox th{padding:.35em .3em!important}
+.resbox .hist{width:100%;max-width:640px;font-size:.95em}.resbox .hist .hh{font-size:1.15em}
+.resbox .hist td,.resbox .hist th{padding:.3em .25em!important}
+.resbox .hist small{display:block;font-size:.7em;line-height:1}
+@media (max-width:520px){.resbox .hist .dn{display:none}}
 .resbox>:first-child{margin-top:auto}.resbox>:last-child{margin-bottom:auto}
 .talk{position:absolute;left:0;top:0;width:max-content;max-width:min(92vw,470px);background:#fff;color:#111;border-radius:14px;padding:5px 12px;font-size:14.5px;font-weight:600;z-index:15;box-shadow:0 4px 14px rgba(0,0,0,.5);animation:pop .25s}
 @keyframes pop{from{scale:.6;opacity:0}}
@@ -905,7 +913,7 @@ function historyHTML(G){
   let h=`<div class="hist"><div class="hh">Hand by hand</div><table><tr><th>#</th><th>Dealt</th><th>Bid</th>${G.scores.map((_,t)=>`<th>${short(t)}</th>`).join('')}</tr>`;
   hs.forEach((x,i)=>{
     const c=x.contract;
-    h+=`<tr><td>${i+1}</td><td>${x.dealer>=0?CHAR[G.players[x.dealer]]+' '+N(G.players[x.dealer]):''}</td>`+
+    h+=`<tr><td>${i+1}</td><td>${x.dealer>=0?CHAR[G.players[x.dealer]]+'<span class="dn"> '+N(G.players[x.dealer])+'</span>':''}</td>`+
       `<td>${CHAR[G.players[c.seat]]} ${bidHTML(c)} ${x.made?(x.slam?'🎉':'✅'):'❌'}${x.laid>=0?' 🃏':''}</td>`+
       x.scores.map((s,t)=>`<td><b>${s}</b> <small>${x.delta[t]>0?'+':''}${x.delta[t]}</small></td>`).join('')+'</tr>';
   });
