@@ -897,7 +897,7 @@ function contractLine(G){
   return `<b>${bidHTML(c)}</b> · ${N(G.players[c.seat])} needs ${c.n}`;
 }
 const WHY={bid:'Won by bidding out.',walk:'Walked out at 500.',back:'The other side went out the back door.',high:'High score after everybody dealt.'};
-function resultHTML(G){
+function resultHTML(G,me){
   const r=G.result,c=r.contract,ct=r.contractTeam;
   let h=`<div class="big">${N(G.players[c.seat])} bid ${bidHTML(c)} — ${r.made?(r.slam?'SLAM! 🎉':'made it ✅'):'went set ❌'}</div>`;
   if(G.laid)h+=`<div class="small">🃏 ${N(G.players[G.laid.seat])} laid down ${G.laid.n} sure tricks</div>`;
@@ -906,12 +906,13 @@ function resultHTML(G){
   h+='</table>';
   if(G.rules.fourHands&&r.winner===null)h+=`<div class="small">Hand ${G.played} of ${G.np} done${G.played>=G.np?' — tied, so one more':''}</div>`;
   if(r.winner!==null)h+=`<div class="why">${WHY[r.why]||''}</div>`;
-  return h+historyHTML(G);
+  return h+historyHTML(G,me);
 }
 // Every hand so far: who dealt, who bid what, how it came out, and the score after it.
-function historyHTML(G){
+function historyHTML(G,me){
   const hs=G.history||[];if(!hs.length)return '';
-  const nt=G.scores.length,short=t=>E.teamSeats(G,t).map(s=>CHAR[G.players[s]]).join('');
+  const nt=G.scores.length,myT=me>=0?E.teamOf(G,me):-1,
+    short=t=>myT<0?E.teamSeats(G,t).map(s=>CHAR[G.players[s]]).join(''):t===myT?(G.np===4?'Us':'You'):G.np===4?'Them':N(G.players[E.teamSeats(G,t)[0]]);
   let h=`<div class="hist"><div class="hh">Hand by hand</div><table><tr><th>#</th><th>Dealt</th><th>Bid</th>${G.scores.map((_,t)=>`<th>${short(t)}</th>`).join('')}</tr>`;
   hs.forEach((x,i)=>{
     const c=x.contract;
@@ -1781,7 +1782,7 @@ function gameScreen(S,G,me,seat){
       status='Joker as'+E.SUITS.map(s=>`<button onclick="playCard('JK','${s}')">${suitSpan(s)}</button>`).join('');
     }
   }else{
-    center=`<div class="resbox">${G.phase==='gameover'?`<div class="big" style="color:var(--gold)">🏆 ${esc(teamName(G,G.result.winner))} ${G.np===4?'win':'wins'}!</div>`:''}${resultHTML(G)}</div>`;
+    center=`<div class="resbox">${G.phase==='gameover'?`<div class="big" style="color:var(--gold)">🏆 ${esc(teamName(G,G.result.winner))} ${G.np===4?'win':'wins'}!</div>`:''}${resultHTML(G,seat)}</div>`;
     act=G.phase==='gameover'?`<button class="ghost" onclick="send({t:'lobby'})">Lobby</button><button class="pulse" onclick="send({t:'newgame'})">New game ▶</button>`
       :(nd=>`<button class="pulse" onclick="send({t:'next'})">Next hand ▶ <small>${who(nd)} ${nd===seat?'deal':'deals'}</small></button>`)(G.rules.fourHands?(G.dealer+1)%G.np:G.result.nextDealer);
   }
