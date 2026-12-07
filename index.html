@@ -984,6 +984,7 @@ function startPeer(){
   if(typeof Peer==='undefined'){hostError='No internet connection for friends to join — you can still play the computer.';return;}
   peer=new Peer(PEER_PREFIX+H.code,{debug:0});
   peer.on('open',()=>{hostError='';rerender();});
+  peer.on('call',answerCall); // the person playing on this screen can talk too
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){ // somebody else already has this code
       if(H.seats.some(s=>s.kind==='phone')){hostError='Reconnecting the table…';setTimeout(startPeer,5000);}
@@ -1482,12 +1483,16 @@ function token(){let t=lsGet('five00-token');if(!t){t=Math.random().toString(36)
 function mySeat(){try{const s=JSON.parse(lsGet('five00-seat')||'null');return s&&s.code===P.code?s:null;}catch(e){return null;}}
 
 /* ---- voice chat: every phone in voice calls every other ---- */
+// the phone's own connection, or — for the person playing on the table's own screen — the table's
+const VP=()=>JOINMODE?P.peer:(typeof peer!=='undefined'?peer:null);
+function answerCall(c){if(!P.voice.on){try{c.close();}catch(e){}return;}c.answer(P.voice.stream);wireCall(c);}
 async function voiceToggle(){
   if(P.voice.on){voiceOff();return;}
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     P.voice={on:true,stream:st,calls:{},muted:false};
-    send({t:'voice',on:true,pid:P.peer.id});voiceSync();
+    if(!VP()||!VP().id){flash('Voice needs the internet');return;}
+    send({t:'voice',on:true,pid:VP().id});voiceSync();
   }catch(e){flash('Microphone is blocked — allow it for this site');}
   renderPhone();
 }
@@ -1499,16 +1504,18 @@ function voiceOff(){
 }
 function voiceMute(){P.voice.muted=!P.voice.muted;P.voice.stream.getAudioTracks().forEach(t=>t.enabled=!P.voice.muted);renderPhone();}
 function voiceSync(){
-  if(!P.voice.on||!P.state||!P.peer)return;
-  const me=P.peer.id,others=(P.state.voice||[]).filter(v=>v.pid!==me),want=new Set(others.map(v=>v.pid));
+  const vp=VP();if(!P.voice.on||!P.state||!vp)return;
+  const me=vp.id,others=(P.state.voice||[]).filter(v=>v.pid!==me),want=new Set(others.map(v=>v.pid));
   for(const pid of Object.keys(P.voice.calls))if(!want.has(pid)){try{P.voice.calls[pid].close();}catch(e){}dropCall(pid);}
-  for(const v of others)if(!P.voice.calls[v.pid]&&me<v.pid)wireCall(P.peer.call(v.pid,P.voice.stream));
+  for(const v of others)if(!P.voice.calls[v.pid]&&me<v.pid)wireCall(vp.call(v.pid,P.voice.stream));
 }
 function wireCall(c){
   if(!c)return;P.voice.calls[c.peer]=c;
-  c.on('stream',st=>{let a=document.getElementById('a-'+c.peer);if(!a){a=document.createElement('audio');a.id='a-'+c.peer;a.autoplay=true;a.setAttribute('playsinline','');document.getElementById('voices').appendChild(a);}a.srcObject=st;a.play().catch(()=>{});});
+  c.on('stream',st=>{let a=document.getElementById('a-'+c.peer);if(!a){a=document.createElement('audio');a.id='a-'+c.peer;a.autoplay=true;a.setAttribute('playsinline','');document.getElementById('voices').appendChild(a);}a.srcObject=st;a.play().catch(()=>flash('🔊 Tap anywhere to hear the others'));});
   c.on('close',()=>dropCall(c.peer));c.on('error',()=>dropCall(c.peer));
 }
+// a phone may hold back sound until somebody touches the screen: every touch nudges the voices on
+document.addEventListener('pointerdown',()=>document.querySelectorAll('#voices audio').forEach(a=>{if(a.paused)a.play().catch(()=>{});}),{passive:true});
 function dropCall(pid){delete P.voice.calls[pid];const a=document.getElementById('a-'+pid);if(a)a.remove();}
 async function keepAwake(){try{if(navigator.wakeLock&&!document.hidden)P.wake=await navigator.wakeLock.request('screen');}catch(e){}}
 function flash(m){P.msg=m;rerender();setTimeout(()=>{if(P.msg===m){P.msg='';rerender();}},3000);}
@@ -1519,7 +1526,7 @@ function initPhone(code){
   if(typeof Peer==='undefined'){P.msg='No internet connection.';renderPhone();return;}
   P.peer=new Peer({debug:0});
   P.peer.on('open',connect);
-  P.peer.on('call',c=>{if(!P.voice.on){try{c.close();}catch(e){}return;}c.answer(P.voice.stream);wireCall(c);});
+  P.peer.on('call',answerCall);
   P.peer.on('error',e=>{
     P.online=false;
     if(e.type==='peer-unavailable'&&!P.state){P.notFound=true;renderPhone();return;}
@@ -1571,7 +1578,7 @@ function forgetName(){send({t:'leave'});lsSet('five00-seat',null);if(P.state)P.s
 /* ---- screens ---- */
 function barInner(me){
   let h=`<span class="dot ${P.online?'':'bad'}"></span><span class="me">${me?CHAR[me]+' '+N(me):'500'}</span><span class="sp"></span>`;
-  if(me&&JOINMODE&&P.peer)h+=`<button class="pbtn ${P.voice.on?'on':''}" onclick="voiceToggle()">🎧</button>`+
+  if(me&&VP())h+=`<button class="pbtn ${P.voice.on?'on':''}" onclick="voiceToggle()">🎧</button>`+
     (P.voice.on?`<button class="pbtn ${P.voice.muted?'off':''}" onclick="voiceMute()">${P.voice.muted?'🔇':'🎙️'}</button>`:'');
   return h+`<button class="pbtn" onclick="toggleSound()">${SND.on?'🔊':'🔈'}</button><button class="pbtn menubtn" onclick="toggleMenu()">☰ Menu</button>`;
 }
