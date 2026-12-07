@@ -1047,7 +1047,9 @@ function onMsg(id,m){
     case 'start':startNow(!!m.three,true);break;
     case 'draw':if(G&&seat>=0)E.drawCard(G,seat);break;
     case 'cut':E.cut(G,seat,m.at);break;
-    case 'bid':{const snap=JSON.stringify(G);E.bid(G,seat,m.bid);H.undo={seat,snap};break;}
+    case 'bid':{const snap=JSON.stringify(G);E.bid(G,seat,m.bid);
+      // take a bid back only when it's just you against the computer
+      H.undo=H.seats.filter(x=>x.kind!=='bot').length===1?{seat,snap}:null;break;}
     case 'undo':if(H.undo&&H.undo.seat===seat&&G&&(G.phase==='bidding'||G.phase==='blind')){H.G=JSON.parse(H.undo.snap);H.undo=null;}break;
     case 'discard':E.discard(G,seat,m.ids);H.undo=null;break;
     case 'play':E.play(G,seat,m.id,m.jokerSuit);H.undo=null;H.layAsk=null;break;
