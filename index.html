@@ -311,6 +311,8 @@ button:disabled{opacity:.3;cursor:default}
 .drawdeck .cardback{--cw:calc(var(--tc)*.42);margin-left:calc(var(--tc)*-.26)}
 .drawdeck .cardback:first-child{margin-left:0}
 .drawdeck.mine{cursor:pointer;animation:pulse 1.1s infinite;background:rgba(232,195,90,.25)}
+.layask{position:absolute;inset:0;z-index:8;background:rgba(10,30,18,.92);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:6px}
+.laycards{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}.laycards .card{--cw:min(13vw,10vh,64px)}
 .pmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.75;font-weight:700;text-align:center}
 .resbox{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:14px}
 .resbox>:first-child{margin-top:auto}.resbox>:last-child{margin-bottom:auto}
@@ -1039,9 +1041,21 @@ function onMsg(id,m){
     case 'bid':{const snap=JSON.stringify(G);E.bid(G,seat,m.bid);H.undo={seat,snap};break;}
     case 'undo':if(H.undo&&H.undo.seat===seat&&G&&(G.phase==='bidding'||G.phase==='blind')){H.G=JSON.parse(H.undo.snap);H.undo=null;}break;
     case 'discard':E.discard(G,seat,m.ids);H.undo=null;break;
-    case 'play':E.play(G,seat,m.id,m.jokerSuit);H.undo=null;break;
+    case 'play':E.play(G,seat,m.id,m.jokerSuit);H.undo=null;H.layAsk=null;break;
     case 'nexttrick':nextTrick();return;
-    case 'laydown':E.layDown(G,seat);H.undo=null;break;
+    case 'laydown':{ // ask the other people at the table first; computer players always say yes
+      if(!E.canLay(G,seat))throw uerr('Not a sure thing yet — play it out');
+      const need=H.seats.filter(s=>s.kind!=='bot'&&s.online&&s.name!==G.players[seat]&&G.players.includes(s.name)).map(s=>s.name);
+      if(!need.length){E.layDown(G,seat);H.layAsk=null;}
+      else H.layAsk={seat,key:G.handNo+'|'+G.log.length,need,yes:[]};
+      H.undo=null;break;}
+    case 'layvote':{
+      const A=H.layAsk;if(!A||!A.need.includes(me.seat))return;
+      if(!m.ok){H.layDenied=A.key;H.layAsk=null;H.layNo={by:me.seat,n:Date.now()};break;}
+      if(!A.yes.includes(me.seat))A.yes.push(me.seat);
+      if(A.need.every(n=>A.yes.includes(n))){H.layAsk=null;if(E.canLay(G,A.seat))E.layDown(G,A.seat);}
+      break;}
+    case 'laycancel':if(H.layAsk&&H.layAsk.seat===seat)H.layAsk=null;break;
     case 'next':if(G&&G.phase==='handover'){E.nextHand(G);H.undo=null;}break;
     case 'newgame':if(G&&G.phase==='gameover'){H.G=E.newGame(G.players,ruleOpts());H.undo=null;}break;
     case 'lobby':if(G&&G.phase==='gameover')toLobby();break;
@@ -1104,6 +1118,8 @@ function sendTo(id){
     hand:G&&seat>=0?G.hands[seat]:[],
     legal:G&&seat>=0?E.legal(G,seat):[],
     canLay:!!(G&&seat>=0&&E.canLay(G,seat)),
+    layAsk:H.layAsk&&G?{seat:H.layAsk.seat,cards:G.hands[H.layAsk.seat],need:H.layAsk.need,yes:H.layAsk.yes}:null,
+    layNo:H.layNo||null,
     blindIds:G&&seat>=0&&G.contract&&G.contract.seat===seat&&G.phase==='blind'?G.blindIds:[],
     canUndo:!!(G&&H.undo&&H.undo.seat===seat&&(G.phase==='bidding'||G.phase==='blind'))});
 }
@@ -1111,6 +1127,7 @@ function pushState(){syncLabels(H.seats);for(const id of conns.keys())sendTo(id)
 let hostPrev=null;
 function update(){
   hostSave();
+  {const A=H.layAsk,G=H.G;if(A&&(!G||G.phase!=='play'||G.turn!==A.seat||A.key!==G.handNo+'|'+G.log.length||!E.canLay(G,A.seat)))H.layAsk=null;}
   const G=H.G,snap=G?{handNo:G.handNo,trick:G.trick.slice(),phase:G.phase,turn:G.turn,result:G.result}:null;
   if(!localSeated())soundsFor(hostPrev,snap,-1);hostPrev=snap;
   pushState();botTick();autoTick();partnerHint();
@@ -1157,7 +1174,13 @@ function botTick(){
     const g=H.G;if(!g||botKey!==key||keyOf(g)!==key)return;
     botKey='';
     const seat=g.turn,name=g.players[seat];
-    try{if(isBot(name)&&E.canLay(g,seat))E.layDown(g,seat);else if(!isBot(name))BOT.fallback(g,seat);else{const r=BOT.move(g,seat);if(r.kind==='bid')bidTalk(g,seat,name,r);}}
+    if(isBot(name)&&E.canLay(g,seat)){ // the computer asks the people at the table too
+      const k=g.handNo+'|'+g.log.length,need=H.seats.filter(s=>s.kind!=='bot'&&s.online&&g.players.includes(s.name)).map(s=>s.name);
+      if(!need.length){E.layDown(g,seat);H.layAsk=null;update();return;}
+      if(H.layAsk&&H.layAsk.seat===seat)return;
+      if(H.layDenied!==k){H.layAsk={seat,key:k,need,yes:[]};update();return;}
+    }
+    try{if(!isBot(name))BOT.fallback(g,seat);else{const r=BOT.move(g,seat);if(r.kind==='bid')bidTalk(g,seat,name,r);}}
     catch(e){console.error('bot',e);try{BOT.fallback(g,seat);}catch(e2){console.error(e2);}}
     H.undo=null;update();
   },ms);
@@ -1532,6 +1555,7 @@ function onPhoneMsg(m){
   if(m.t==='oops'){flash(m.msg);return;}
   if(m.t!=='state')return;
   const old=P.state,og=old&&old.game,G=m.game;P.state=m;syncLabels(m.seats);
+  if(m.layNo&&(!old||!old.layNo||old.layNo.n!==m.layNo.n)&&m.game&&m.layNo.by!==m.me)setTimeout(()=>flash(L(m.layNo.by)+' wants it played out'),50);
   if(!og||!G||og.phase!==G.phase||og.turn!==G.turn||og.handNo!==G.handNo||og.played!==G.played){P.sel=[];P.pendingBid=null;P.pbS=P.pbN=null;}
   if(!og||!G||og.handNo!==G.handNo||og.played!==G.played)P.armed=null; // a card you picked up stays picked up, even between turns
   if(G&&G.phase==='bidding'&&(!og||og.phase==='cut'||og.handNo!==G.handNo||og.played!==G.played)){P.dealAt=Date.now();P.seen=new Map();}
@@ -1723,8 +1747,16 @@ function gameScreen(S,G,me,seat){
       const last=G.counts.every((n,s)=>s===G.out||n===0)||(G.contract.nullo&&w===G.contract.seat);
       // it clears by itself after a few seconds; the button is only for the impatient
       status=`<span class="tw ${cls}">🏆 ${w===seat?'You take it':N(G.players[w])+' takes it'}</span><button onclick="send({t:'nexttrick'})">${last?'Score':'Next'} ▶</button>`;
+    }else if(S.layAsk){ // somebody says his hand can't be beaten: everybody else agrees first
+      const A=S.layAsk,mine=A.seat===seat,iVote=A.need.includes(me)&&!A.yes.includes(me);
+      const wait=A.need.filter(n=>!A.yes.includes(n)).map(N).join(', ');
+      center=`<div class="layask"><div class="big">🃏 ${mine?'You say':N(G.players[A.seat])+' says'} this hand can’t be beaten</div>`+
+        `<div class="laycards">${A.cards.map(c=>cardHTML(c)).join('')}</div>`+
+        `<div class="small">${iVote?'Lay them down and give him the rest of the tricks?':'Waiting on '+wait+'…'}</div></div>`;
+      if(iVote)act=`<button class="ghost" onclick="send({t:'layvote',ok:false})">✋ Play it out</button><button class="pulse" onclick="send({t:'layvote',ok:true})">👍 Lay them down</button>`;
+      else if(mine)act=`<button class="ghost" onclick="send({t:'laycancel'})">Never mind — I’ll play it out</button>`;
     }else if(S.canLay){ // nothing anybody holds can beat a single card you have
-      act=`<button class="pulse" onclick="send({t:'laydown'})">🃏 Lay it down — they’re all yours</button>`;
+      act=`<button class="pulse" onclick="send({t:'laydown'})">🃏 Lay it down — ask the table</button>`;
     }
     if(G.phase==='play'&&myTurn&&P.armed==='JK'&&!G.trick.length&&trump==='NT'){
       status='Joker as'+E.SUITS.map(s=>`<button onclick="playCard('JK','${s}')">${suitSpan(s)}</button>`).join('');
