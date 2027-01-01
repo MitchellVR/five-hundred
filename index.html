@@ -374,6 +374,22 @@ button:disabled{opacity:.3;cursor:default}
 
 /* ---- bidding: who bid what, and who got outbid ---- */
 .stag.beaten,.bubble.beaten{text-decoration:line-through;opacity:.55}
+.bidcard{--bc:min(26cqh,17cqw,120px);position:relative;background:#fbfaf5;color:#111;border:.05em solid var(--gold);border-radius:.2em;font-size:var(--bc);padding:.14em .5em .2em;min-width:3em;text-align:center;text-shadow:none;box-shadow:0 10px 34px rgba(0,0,0,.55);margin:.45em}
+.bidcard b{display:block;line-height:1.05;white-space:nowrap}.bidcard b .red{color:#c8102e}
+.bidcard .bcwho{font-size:.34em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9.5em;margin:0 auto}
+.bidcard.bc-pass{background:#d9dcd8}.bidcard.bc-pass b{color:#555;font-size:.8em}
+.bcarrow{position:absolute;width:.46em;height:.46em;background:var(--gold);clip-path:polygon(50% 0,100% 52%,68% 52%,68% 100%,32% 100%,32% 52%,0 52%);filter:drop-shadow(0 2px 4px #000)}
+.bc-top .bcarrow{left:50%;bottom:calc(100% + .08em);transform:translateX(-50%)}
+.bc-bottom .bcarrow{left:50%;top:calc(100% + .08em);transform:translateX(-50%) rotate(180deg)}
+.bc-left .bcarrow{right:calc(100% + .08em);top:50%;transform:translateY(-50%) rotate(-90deg)}
+.bc-right .bcarrow{left:calc(100% + .08em);top:50%;transform:translateY(-50%) rotate(90deg)}
+@media (max-aspect-ratio:7/10){ /* upright phone: everybody sits along the top, so the arrows all point up */
+  .phone .bidcard{--bc:min(26cqh,23cqw)}
+  .phone .bc-left .bcarrow,.phone .bc-right .bcarrow{top:auto;bottom:calc(100% + .08em)}
+  .phone .bc-left .bcarrow{left:.1em;right:auto;transform:rotate(-30deg)}
+  .phone .bc-right .bcarrow{right:.1em;left:auto;transform:rotate(30deg)}
+}
+.center-msg .bidcard{--bc:7vw;display:inline-block}.center-msg .sub{display:block}
 .btrail{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:100%}
 .btrail i{font-style:normal;background:rgba(0,0,0,.35);border-radius:10px;padding:2px 8px;font-size:14px;white-space:nowrap}
 .btrail i.hi{background:var(--gold);color:#111;font-weight:800}
@@ -1312,6 +1328,7 @@ function tableReset(kind){
 function hostNext(){H.undo=null;if(H.G.phase==='handover')E.nextHand(H.G);else if(H.G.phase==='gameover')toLobby();update();}
 
 /* ---- computer players ---- */
+const BID_HOLD=1600; // how long a bid has the middle of the screen to itself before anything replaces it
 let botTimer=null,botKey='';
 function botTick(){
   const G=H.G;
@@ -1320,7 +1337,7 @@ function botTick(){
   const keyOf=g=>[g.handNo,g.phase,g.turn,g.trick.length,g.bidLog.length,g.played].join('|'),key=keyOf(G);
   if(key===botKey)return;
   clearTimeout(botTimer);botKey=key;
-  const ms=(last?650:G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:1200+Math.random()*800)*(window.FAST?.04:1);
+  const ms=(last?650:G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:G.phase==='bidding'?2200+Math.random()*600:1200+BID_HOLD)*(window.FAST?.04:1);
   botTimer=setTimeout(()=>{
     const g=H.G;if(!g||botKey!==key||keyOf(g)!==key)return;
     botKey='';
@@ -1589,6 +1606,8 @@ function hostTable(G){
   if(G.phase==='cut')msg=`${G.note?esc(G.note)+'<br>':''}${N(G.players[G.dealer])} deals<br><span class="sub">${N(G.players[G.turn])} gets the cut</span>`;
   else if(G.phase==='bidding')msg=`${G.high?`High bid: ${bidHTML(G.high)} by ${N(G.players[G.high.seat])}`:G.inkle?`${N(G.players[G.inkle.seat])} inkled ${suitSpan(G.inkle.s)}`:'Bidding starts at 7 — or inkle'}<br><span class="sub">${N(G.players[G.turn])} to bid · 5 in the blind</span>${bidTrail(G,-1)}${(()=>{const l=G.bidLog||[],x=l[l.length-1];if(!x||x.pass||x.inkle||!G.high||G.high.seat!==x.seat)return '';const prev=l.slice(0,-1).filter(y=>!y.pass&&!y.inkle);if(!prev.length)return '';const p=prev[prev.length-1];return `<div class="outbid">⬆️ ${N(G.players[x.seat])} outbid ${N(G.players[p.seat])}</div>`;})()}`;
   else if(G.phase==='blind')msg=`${N(G.players[G.turn])} won it at ${bidHTML(G.contract)}<br><span class="sub">picking through the blind…</span>`;
+  const held=bidHolding(G);
+  if(G.phase==='bidding'&&G.bidLog.length||held)msg=bidCard(G,-1,s=>pos[s])+(held&&G.phase==='blind'?'':`<span class="sub">${N(G.players[G.turn])} to bid</span>`);
   if(msg)h+=`<div class="center-msg">${msg}</div>`;
   if(TALKNOW)h+=`<div class="tvtalk">${CHAR[TALKNOW.name]} <b>${N(TALKNOW.name)}:</b> “${esc(TALKNOW.text)}”</div>`;
   if(G.phase==='handover'||G.phase==='gameover'){
@@ -1905,6 +1924,8 @@ function gameScreen(S,G,me,seat){
       `<div class="cutdeck ${myTurn?'mine':''}" ${myTurn?'onclick="cutAt(event)"':''}>${'<i></i>'.repeat(G.deckCount)}</div>`+
       `${myTurn?'<div class="taphint">👆 Tap the deck to cut it</div><div class="small">Tap where you want to cut — or knock.</div>':'<div class="small">'+N(G.players[G.turn])+' gets the cut</div>'}</div>`;
     if(myTurn)center=center.replace(/<\/div>$/,'')+`<div class="inact"><button class="ghost" onclick="send({t:'cut',at:0})">✊ Knock</button><button class="pulse" onclick="send({t:'cut',at:${Math.floor(G.deckCount/2)-4}+Math.floor(Math.random()*9)})">✂️ Cut</button></div></div>`;
+  }else if(bidHolding(G)){
+    center=`<div class="cmsg">${bidCard(G,seat,s=>relPos(G,s,seat))}</div>`;
   }else if(G.phase==='bidding'){
     if(myTurn){
       const min=G.high?G.high.value:0;
@@ -1918,7 +1939,7 @@ function gameScreen(S,G,me,seat){
         status=`${pard?'🤝 ':''}${N(G.players[hs])} bid ${bidHTML(G.high)}<div class="sub2">${pard?'That’s your partner — pass, or bid over him':'Beat it or pass'}</div>`;
       }
     }else{const ob=bidWhoBeat(G,seat);
-      center=`<div class="cmsg">${G.note?`<div class="note">${esc(G.note)}</div>`:''}${ob?`<div class="outbid">⬆️ ${N(G.players[ob.seat])} outbid you — ${bidHTML(ob)}<small>Everyone bids once, so your bid is done this hand.</small></div>`:''}${bidTrail(G,seat)}<div class="blindrow">${'<div class="cardback"></div>'.repeat(G.blindCount)}</div><div class="small">5 in the blind</div></div>`;}
+      center=`<div class="cmsg">${G.note?`<div class="note">${esc(G.note)}</div>`:''}${ob?`<div class="outbid">⬆️ ${N(G.players[ob.seat])} outbid you — ${bidHTML(ob)}<small>Everyone bids once, so your bid is done this hand.</small></div>`:''}${G.bidLog.length?bidCard(G,seat,s=>relPos(G,s,seat)):`<div class="blindrow">${'<div class="cardback"></div>'.repeat(G.blindCount)}</div><div class="small">5 in the blind</div>`}</div>`;}
   }else if(G.phase==='blind'){
     if(myTurn){
       center=`<div class="cmsg"><div class="big">You won it at ${bidHTML(G.contract)}</div><div class="small">The blind is in your hand (gold dots). Tap <b>5 cards</b> to bury.</div><div class="buryct">${P.sel.length} / 5</div></div>`;
@@ -2159,6 +2180,25 @@ function awayCheck(){
 }
 setInterval(awayCheck,1000);
 
+
+/* ---- each pass or bid, big in the middle of the table, with an arrow toward whoever made it ---- */
+let BIDSEEN={key:'',at:0,t:null};
+function bidAge(G){ // how long ago the latest bid landed on this screen
+  const n=(G.bidLog||[]).length,key=[G.id,G.handNo,G.played,G.dealer,n].join('|');
+  if(key!==BIDSEEN.key){
+    clearTimeout(BIDSEEN.t);BIDSEEN={key,at:Date.now(),t:null};
+    if(n)BIDSEEN.t=setTimeout(rerender,BID_HOLD*(window.FAST?.04:1)+20);
+  }
+  return Date.now()-BIDSEEN.at;
+}
+// true while the latest bid should still be showing by itself
+function bidHolding(G){return ['bidding','blind'].includes(G.phase)&&bidAge(G)<BID_HOLD*(window.FAST?.04:1)&&G.bidLog.length>0;}
+function bidCard(G,me,dir){
+  const x=(G.bidLog||[])[(G.bidLog||[]).length-1];if(!x)return '';
+  const you=x.seat===me,what=x.pass?'':x.inkle?(you?'inkle':'inkles'):(you?'bid':'bids');
+  const bid=x.pass?(you?'pass':'passes'):x.nullo?'Nullo':x.inkle?suitSpan(x.s):x.n+' '+suitSpan(x.s);
+  return `<div class="bidcard bc-${dir(x.seat)} ${x.pass?'bc-pass':''}"><i class="bcarrow"></i><div class="bcwho">${CHAR[G.players[x.seat]]||''} ${you?'You':N(G.players[x.seat])} ${what}</div><b>${bid}</b></div>`;
+}
 
 /* ---- bidding: the order of bids, with the beaten ones crossed out ---- */
 function bidWhoBeat(G,me){ // the bid that beat yours, if you had a real bid and somebody topped it
