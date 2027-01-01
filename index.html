@@ -121,7 +121,10 @@ button:disabled{opacity:.3;cursor:default}
 .rules .rx{position:sticky;float:right;top:0;padding:2px 10px;font-size:18px}
 .rules>button:last-child{display:block;margin:12px auto 0;font-size:18px}
 .askbtns{display:flex;gap:10px;width:100%}.askbtns button{flex:1;font-size:18px}
-.menu{position:absolute;right:10px;top:50px;z-index:60;background:#132d1f;border:2px solid var(--gold);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);width:270px;max-width:92vw;font-size:16px}
+.menu{position:absolute;right:10px;top:50px;z-index:60;background:#132d1f;border:2px solid var(--gold);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);width:270px;max-width:92vw;font-size:16px;max-height:calc(100vh - 62px);max-height:calc(100dvh - 62px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.menu>*{flex:none}
+@media (max-height:760px){.menu{gap:5px}.menu>button:not(.opt){padding:8px 12px}.menu>button:not(.opt) small{display:none}.menu .opt{padding:6px 10px}}
+@media (max-height:600px){.menu{gap:4px;padding:6px}.menu>button:not(.opt){padding:6px 12px}.menu .opt{padding:4px 10px}}
 .menu button{text-align:left}.menu small{display:block;font-weight:400;font-size:12px;opacity:.75}
 
 .dk .card .red{color:#c8102e}
@@ -193,6 +196,8 @@ button:disabled{opacity:.3;cursor:default}
 .pbtn{background:rgba(255,255,255,.12);color:#fff;padding:5px 8px;font-size:16px;border-radius:9px;line-height:1}
 .pbtn.on{background:#2e7d32}.pbtn.off{background:#b3261e}
 .menubtn{font-size:14px;font-weight:800}
+.pbtn{white-space:nowrap;flex:none}.hostchip{flex:none}
+@media (max-width:480px){.pbar .wd{display:none}}
 .voiceline{text-align:center;font-size:12px;color:#a5d6a7;padding:1px 10px}
 #r-mid{flex:1;min-height:0;display:grid;gap:6px;padding:6px 8px 0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"score" "table"}
 .scol{grid-area:score;position:relative;min-width:0}
@@ -244,12 +249,14 @@ button:disabled{opacity:.3;cursor:default}
 .sb-me{left:0;bottom:0;display:flex;align-items:center;gap:6px}
 .sb-me .stk,.sb-me .stag{margin-top:0}
 /* an ordinary upright phone: the three sit in a row across the top so the cards get the whole width */
-@media (max-aspect-ratio:7/10){
+@media (max-aspect-ratio:7/10),(max-width:600px) and (max-aspect-ratio:13/10){
   .pcenter{inset:54px 0 0 0}
   .sb-left,.sb-right,.sb-top{top:0;transform:none;display:flex;align-items:center;gap:6px;text-align:left;width:auto}
   .sb-left{left:0}.sb-right{right:0}
   .sb-top{right:auto;left:50%;transform:translateX(-50%)}
   .sb .snm{max-width:78px}
+  .sb-me{top:calc(100% + 40px);bottom:auto} /* your own count sits below the table, clear of the cards */
+  .sb-me .stk{font-size:0}.sb-me .stk::before{content:'You';font-size:12px}
 }
 #r-status{--sf:min(8vw,8.4vh,44px);flex:none;height:calc(var(--sf)*1.36);line-height:calc(var(--sf)*1.36);text-align:center;font-weight:900;font-size:var(--sf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;position:relative}
 #r-status.go{color:#ffd54a}
@@ -310,8 +317,29 @@ button:disabled{opacity:.3;cursor:default}
 .pt.win .w{background:#ffd54a;color:#111;font-size:13px;padding:1px 10px;bottom:-14px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .pt.fly .card{animation:flyin .32s ease-out}
 .pt.win.fly .card{animation:flyin .32s ease-out,winpulse .9s .32s infinite}
-.pt-bottom.fly .card{--fx:0;--fy:150px}.pt-top.fly .card{--fx:0;--fy:-130px}.pt-left.fly .card{--fx:-140px;--fy:0}.pt-right.fly .card{--fx:140px;--fy:0}
+.pt-bottom.fly .card{--fx:0px;--fy:150px}.pt-top.fly .card{--fx:0px;--fy:-130px}.pt-left.fly .card{--fx:-140px;--fy:0px}.pt-right.fly .card{--fx:140px;--fy:0px}
 @keyframes flyin{from{translate:var(--fx) var(--fy);scale:.6;opacity:0}}
+/* on a phone a played card comes up large in the middle first, then shrinks into its place */
+@media (max-width:600px),(max-height:600px){
+  .pt-bottom{--mx:0px;--my:-24.5cqh}.pt-top{--mx:0px;--my:24.5cqh}.pt-left{--mx:31cqw;--my:0px}.pt-right{--mx:-31cqw;--my:0px}
+  .pt.big{z-index:6}
+  .pt.big .card{animation:bigplay 1s var(--ago,0s) both}
+  .pt.win.big .card{animation:bigplay 1s var(--ago,0s) backwards,winpulse .9s calc(1s + var(--ago,0s)) infinite}
+  .pt.big .w{animation:fadein .2s calc(.9s + var(--ago,0s)) both}
+}
+/* a short table: no room for two cards one above the other, so the trick lies in a row (left, across, you, right), twice the size */
+@media (max-width:600px){@container (max-height:210px) and (min-aspect-ratio:3/2){
+  .ptable{--tc:min(22cqw,60cqh)}
+  .pt-left{left:12.5%;top:50%;--mx:37.5cqw;--my:0px}.pt-top{left:37.5%;top:48%;--mx:12.5cqw;--my:2cqh}
+  .pt-bottom{left:62.5%;top:52%;--mx:-12.5cqw;--my:-2cqh}.pt-right{left:87.5%;top:50%;--mx:-37.5cqw;--my:0px}
+  .ptable{--bs:1.5}
+  .pt.win .w{display:none} /* the line below already says who takes it */
+}}
+@keyframes fadein{from{opacity:0}}
+@keyframes bigplay{
+  0%{translate:calc(var(--mx) + var(--fx)) calc(var(--my) + var(--fy));scale:.8;opacity:0;animation-timing-function:ease-out}
+  20%,70%{translate:var(--mx) var(--my);scale:var(--bs,2);opacity:1;animation-timing-function:ease-in-out}
+}
 .drawdeck{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;z-index:6;padding:4px 6px;border-radius:10px}
 .drawdeck .cardback{--cw:calc(var(--tc)*.42);margin-left:calc(var(--tc)*-.26)}
 .drawdeck .cardback:first-child{margin-left:0}
@@ -374,6 +402,22 @@ button:disabled{opacity:.3;cursor:default}
 
 /* ---- bidding: who bid what, and who got outbid ---- */
 .stag.beaten,.bubble.beaten{text-decoration:line-through;opacity:.55}
+.bidcard{--bc:min(26cqh,17cqw,120px);position:relative;background:#fbfaf5;color:#111;border:.05em solid var(--gold);border-radius:.2em;font-size:var(--bc);padding:.14em .5em .2em;min-width:3em;text-align:center;text-shadow:none;box-shadow:0 10px 34px rgba(0,0,0,.55);margin:.45em}
+.bidcard b{display:block;line-height:1.05;white-space:nowrap}.bidcard b .red{color:#c8102e}
+.bidcard .bcwho{font-size:.34em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9.5em;margin:0 auto}
+.bidcard.bc-pass{background:#d9dcd8}.bidcard.bc-pass b{color:#555;font-size:.8em}
+.bcarrow{position:absolute;width:.46em;height:.46em;background:var(--gold);clip-path:polygon(50% 0,100% 52%,68% 52%,68% 100%,32% 100%,32% 52%,0 52%);filter:drop-shadow(0 2px 4px #000)}
+.bc-top .bcarrow{left:50%;bottom:calc(100% + .08em);transform:translateX(-50%)}
+.bc-bottom .bcarrow{left:50%;top:calc(100% + .08em);transform:translateX(-50%) rotate(180deg)}
+.bc-left .bcarrow{right:calc(100% + .08em);top:50%;transform:translateY(-50%) rotate(-90deg)}
+.bc-right .bcarrow{left:calc(100% + .08em);top:50%;transform:translateY(-50%) rotate(90deg)}
+@media (max-aspect-ratio:7/10),(max-width:600px) and (max-aspect-ratio:13/10){ /* upright phone: everybody sits along the top, so the arrows all point up */
+  .phone .bidcard{--bc:min(26cqh,23cqw)}
+  .phone .bc-left .bcarrow,.phone .bc-right .bcarrow{top:auto;bottom:calc(100% + .08em)}
+  .phone .bc-left .bcarrow{left:.1em;right:auto;transform:rotate(-30deg)}
+  .phone .bc-right .bcarrow{right:.1em;left:auto;transform:rotate(30deg)}
+}
+.center-msg .bidcard{--bc:7vw;display:inline-block}.center-msg .sub{display:block}
 .btrail{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:100%}
 .btrail i{font-style:normal;background:rgba(0,0,0,.35);border-radius:10px;padding:2px 8px;font-size:14px;white-space:nowrap}
 .btrail i.hi{background:var(--gold);color:#111;font-weight:800}
@@ -942,30 +986,30 @@ const THEMES={
     8:['🌍','Europe'],9:['🌙','Night Ranger'],10:['📻','10,000 Maniacs'],11:['🛣️','Journey'],
     12:['👑','Queen'],13:['🤘','Bon Jovi'],14:['🎤','A-ha'],15:['🎸','Van Halen']}}
 };
-// Sly table talk. Suit hints never name the suit outright:
-// spades = digging, clubs = a club, diamonds = sparkle, hearts = heart.
+// Sly table talk. A remark may point at a suit, but never says who holds it, and about half the time it's a bluff.
+// The same lines are used for both, so the wording never gives the truth away.
 const TALK={
-  plain:{suit:{S:'I’d call a spade a spade, but that would be table talk.',C:'No comment. Club rules.',D:'Nothing shiny over here. Nope. Not a thing.',H:'Have a heart, fellas.'},
-    weak:'I have a perfectly normal hand. Normally bad.',joker:'I’m not joking around tonight. Or am I?',nice:'Textbook, partner.',made:'As expected.',set:'That was… not normal.',
+  plain:{suit:{S:['So… you like spades, huh?','I’d call a spade a spade, but that would be table talk.'],C:['Clubs. Interesting suit. No reason.','No comment on clubs. Club rules.'],D:['Funny thing about diamonds… never mind.','Who would ever bid diamonds? Just curious.'],H:['So… you like hearts, huh?','Have a heart, fellas. Or don’t.']},
+    coy:['I have a perfectly normal hand. Or do I?','My face is telling you nothing. Is it?'],joker:['I’m not joking around tonight. Or am I?','Anybody seen the joker lately?'],nice:'Textbook, partner.',made:'As expected.',set:'That was… not normal.',
     ack:'Interesting. Very interesting.',object:'Is that table talk I hear?',gloat:'A completely normal outcome.',nullo:'I plan to do absolutely nothing. Watch me.'},
-  farm:{suit:{S:'Good thing I brought a spade. Lots of digging to do.',C:'The clover field is looking mighty thick this year.',D:'Crop’s so good I might buy the wife something sparkly.',H:'I put a lot of heart into planting this spring.'},
-    weak:'Hail got my whole crop, boys.',joker:'Got something in the barn you won’t believe.',nice:'Now that’s a bumper crop, partner.',made:'Bin’s full!',set:'Well, there goes the farm.',
-    ack:'Good to know, neighbor.',object:'Hey now — keep it on your own side of the fence.',gloat:'Looks like somebody planted too early.',nullo:'Leaving this field fallow.'},
-  hunt:{suit:{S:'Been digging a new blind all week.',C:'Gun club membership is way up this year.',D:'Saw a buck so nice his rack sparkled.',H:'Aim for the heart, I always say.'},
-    weak:'Nothing moving in my woods.',joker:'There’s a big one out there. Biggest I’ve seen.',nice:'Clean shot, partner.',made:'Tag it and bag it.',set:'Wind must’ve shifted.',
+  farm:{suit:{S:['Anybody need to borrow a spade?','Funny time of year to be thinking about spades.'],C:['How’s the clover looking on your side of the fence?','Clubs, huh? Could be a good year for ’em. Could be.'],D:['You think the wife would like diamonds?','Diamonds don’t grow on trees, you know.'],H:['So… you’re a hearts man, are you?','Hearts might come up this year. Hard to say.']},
+    coy:['Could be a bumper crop. Could be hail.','A farmer never tells you how the year’s going.'],joker:['Wouldn’t you like to know what’s in my barn.','Somebody left the gate open. Was it the joker?'],nice:'Now that’s a bumper crop, partner.',made:'Bin’s full!',set:'Well, there goes the farm.',
+    ack:'Good to know, neighbor. I think.',object:'Hey now — keep it on your own side of the fence.',gloat:'Looks like somebody planted too early.',nullo:'Leaving this field fallow.'},
+  hunt:{suit:{S:['Seen any spade tracks out there?','Spades, huh? I’d watch where you step.'],C:['So… you a club man?','Thought I heard clubs rustling in the brush.'],D:['Something sparkled over by the tree line. Diamonds, maybe.','You’d tell me if you saw any diamonds, right?'],H:['Aim for the heart, they say. Do you?','So… hearts in season, or what?']},
+    coy:['Could be a ten-pointer. Could be a squirrel.','I never tell anybody where my stand is.'],joker:['Something big is out there. Or it’s a stump.','Did anybody else just see the joker run by?'],nice:'Clean shot, partner.',made:'Tag it and bag it.',set:'Wind must’ve shifted.',
     ack:'Copy that. Staying downwind.',object:'Quiet! You’ll spook the deer. Also, that’s table talk.',gloat:'Buck fever gets everybody.',nullo:'I’m just here to sit in the stand.'},
-  monk:{suit:{S:'Brother Gardener lent me his spade. Just mentioning it.',C:'Our little beekeeping club at the abbey is thriving.',D:'The stained glass really sparkles this time of day.',H:'Lift up your hearts, brothers.'},
-    weak:'I took a vow of poverty. So did this hand.',joker:'There is one among us who is not what he seems.',nice:'Deo gratias.',made:'Ora et labora pays off.',set:'Mea culpa.',
+  monk:{suit:{S:['Brother Gardener was asking about spades. I said nothing.','Do you pray for spades, brother? No judgment.'],C:['Is it a sin to covet clubs?','Clubs came to me in prayer. Or I dozed off.'],D:['Diamonds are a worldly thing. Aren’t they?','Would you give up diamonds for Lent?'],H:['So… your heart is restless, brother?','Lift up your hearts. If you have any.']},
+    coy:['I’ve taken a vow of silence about this hand.','Blessed are the poor in cards. I don’t say who.'],joker:['One among us is not what he seems.','Has anyone confessed to having the joker?'],nice:'Deo gratias.',made:'Ora et labora pays off.',set:'Mea culpa.',
     ack:'(nods solemnly)',object:'This is supposed to be the Grand Silence.',gloat:'Pride goeth before a set.',nullo:'I shall fast from tricks.'},
-  chick:{suit:{S:'The hens have been digging up the whole yard.',C:'The girls started a little club in the coop.',D:'One of my hens laid an egg so shiny it sparkled.',H:'My rooster’s got a lot of heart. A LOT.'},
-    weak:'Nothing in the nest box today.',joker:'Something in the coop ain’t a chicken.',nice:'Something to crow about, partner!',made:'Cock-a-doodle-doo!',set:'Well, I laid an egg.',
-    ack:'Cluck. Message received.',object:'Quit your squawking over there!',gloat:'Don’t count your chickens, boys.',nullo:'This bird’s not pecking at anything.'},
-  bike:{suit:{S:'I really dig the new trail.',C:'The cycling club ride was packed Saturday.',D:'New frame’s so polished it sparkles.',H:'My heart rate’s up and we haven’t even started.'},
-    weak:'I’ve got a flat.',joker:'I’ve got a gear nobody else has.',nice:'Nice pull, partner.',made:'All downhill from here.',set:'Dropped my chain.',
-    ack:'I’ll draft behind that.',object:'Stay in your lane!',gloat:'Somebody hit the wall.',nullo:'I’m coasting this one.'},
-  band:{suit:{S:'I really dig this next track.',C:'Feels like the club scene in ’85 over here.',D:'This hand has more sparkle than a sequined glove.',H:'This one’s a power ballad. Straight from the heart.'},
-    weak:'My mixtape’s all B-sides.',joker:'I’ve got a one-hit wonder up my sleeve.',nice:'Encore, partner!',made:'That’s going platinum.',set:'The tape deck just ate it.',
-    ack:'Heard that. Stadium loud.',object:'Turn it down over there!',gloat:'And that’s a one-hit wonder.',nullo:'Unplugged set. Not touching a thing.'}
+  chick:{suit:{S:['The hens keep scratching around for spades. Weird, huh?','Spades? Who said anything about spades?'],C:['So… you a clubs kind of bird?','The girls are clucking about clubs again.'],D:['Would a hen sit on diamonds? Asking for a hen.','Diamonds, huh? Don’t get your feathers up.'],H:['So… hearts make you cluck, do they?','My rooster has a heart. That’s all I’ll say.']},
+    coy:['Might be an egg under here. Might not.','You can’t read a chicken. Go ahead, try.'],joker:['Is that a fox in the coop, or the joker?','Something in the coop ain’t a chicken. Maybe.'],nice:'Something to crow about, partner!',made:'Cock-a-doodle-doo!',set:'Well, I laid an egg.',
+    ack:'Cluck. Message received. Probably.',object:'Quit your squawking over there!',gloat:'Don’t count your chickens, boys.',nullo:'This bird’s not pecking at anything.'},
+  bike:{suit:{S:['You dig spades? Just making conversation.','Spades up ahead. Or is that a pothole?'],C:['So… you in the club, or what?','Clubs, huh? Bold line to take.'],D:['Are those diamonds, or is the road just shiny?','I’d slow down around diamonds. Or speed up.'],H:['So… do hearts get your heart rate up?','Hearts, huh? That’s a steep climb. For somebody.']},
+    coy:['Am I tired, or am I bluffing? Watch my legs.','I could be sandbagging. I could be cooked.'],joker:['Maybe I’ve got one more gear. Maybe I don’t.','Is the joker in this pack, or off the back?'],nice:'Nice pull, partner.',made:'All downhill from here.',set:'Dropped my chain.',
+    ack:'I’ll draft behind that. Maybe.',object:'Stay in your lane!',gloat:'Somebody hit the wall.',nullo:'I’m coasting this one.'},
+  band:{suit:{S:['So… can you dig spades?','Spades? Never heard of ’em. Are they touring?'],C:['So… you into the club scene?','Clubs were big in ’85. Are they back?'],D:['Diamonds, huh? Is that a request?','Somebody here wants diamonds. I’m not naming names.'],H:['So… you’re a hearts fan, huh?','Is this a hearts song? Feels like a hearts song.']},
+    coy:['Could be a hit. Could be a B-side.','You’ll have to flip the tape to find out.'],joker:['Is there a surprise guest tonight? I can’t say.','Somebody’s got the joker backstage. Who, though?'],nice:'Encore, partner!',made:'That’s going platinum.',set:'The tape deck just ate it.',
+    ack:'Heard that. Not sure I believe it.',object:'Turn it down over there!',gloat:'And that’s a one-hit wonder.',nullo:'Unplugged set. Not touching a thing.'}
 };
 </script>
 
@@ -1085,7 +1129,8 @@ function soundsFor(a,b,meSeat){
 /* ============================ TABLE (this device runs the game) ============================ */
 let H=null,peer=null,hostError='',flashMsg='',JOINMODE=false,TALKNOW=null;
 const conns=new Map(); // connection id -> {conn, seat:name|null}
-const OPTS={deck:'',fourHands:false,nullo:false,backDoor:true,walkOut:false,talk:true,dealAnim:true,counter:false};
+// tableTalk used to be called talk and was on by default; the new name makes tables saved back then start with it off
+const OPTS={deck:'',fourHands:false,nullo:false,backDoor:true,walkOut:false,tableTalk:false,dealAnim:true,counter:false};
 const RULE_KEYS=['fourHands','nullo','backDoor','walkOut'];
 function ruleOpts(){const r={};RULE_KEYS.forEach(k=>r[k]=!!H.opts[k]);return r;}
 function newCode(){return String(1000+Math.floor(Math.random()*9000));}
@@ -1243,11 +1288,11 @@ function hostOpt(k,v,quiet){
 function nextTrick(){
   const G=H.G;if(!G||G.phase!=='trick')return;
   const w=G.trickWinner;E.finishTrick(G);
-  if(G.phase==='play'&&G.np===4&&chance(.22)){const p=G.players[(w+2)%4];if(isBot(p))say(p,'nice');}
+  if(G.phase==='play'&&G.np===4&&chance(.02)){const p=G.players[(w+2)%4];if(isBot(p))say(p,'nice');}
   if(G.phase==='handover'||G.phase==='gameover'){
     const r=G.result,team=E.teamSeats(G,r.contractTeam).map(s=>G.players[s]).filter(isBot);
-    if(team.length&&chance(.75))say(team[Math.floor(Math.random()*team.length)],r.made?'made':'set');
-    if(!r.made&&chance(.5)){const opp=G.players.filter((n,s)=>E.teamOf(G,s)!==r.contractTeam&&isBot(n));if(opp.length)say(opp[0],'gloat');}
+    if(team.length&&chance(.2))say(team[Math.floor(Math.random()*team.length)],r.made?'made':'set');
+    if(!r.made&&chance(.15)){const opp=G.players.filter((n,s)=>E.teamOf(G,s)!==r.contractTeam&&isBot(n));if(opp.length)say(opp[0],'gloat');}
   }
   update();
 }
@@ -1280,7 +1325,7 @@ function update(){
   {const A=H.layAsk,G=H.G;if(A&&(!G||G.phase!=='play'||G.turn!==A.seat||A.key!==G.handNo+'|'+G.log.length||!E.canLay(G,A.seat)))H.layAsk=null;}
   const G=H.G,snap=G?{handNo:G.handNo,trick:G.trick.slice(),phase:G.phase,turn:G.turn,result:G.result}:null;
   if(!localSeated())soundsFor(hostPrev,snap,-1);hostPrev=snap;
-  pushState();botTick();autoTick();partnerHint();
+  pushState();botTick();autoTick();slyRemark();
 }
 
 /* ---- playing on this same screen ---- */
@@ -1311,6 +1356,7 @@ function tableReset(kind){
 function hostNext(){H.undo=null;if(H.G.phase==='handover')E.nextHand(H.G);else if(H.G.phase==='gameover')toLobby();update();}
 
 /* ---- computer players ---- */
+const BID_HOLD=1600; // how long a bid has the middle of the screen to itself before anything replaces it
 let botTimer=null,botKey='';
 function botTick(){
   const G=H.G;
@@ -1319,7 +1365,7 @@ function botTick(){
   const keyOf=g=>[g.handNo,g.phase,g.turn,g.trick.length,g.bidLog.length,g.played].join('|'),key=keyOf(G);
   if(key===botKey)return;
   clearTimeout(botTimer);botKey=key;
-  const ms=(last?650:G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:1200+Math.random()*800)*(window.FAST?.04:1);
+  const ms=(last?1100:G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:G.phase==='bidding'?2200+Math.random()*600:1200+BID_HOLD)*(window.FAST?.04:1);
   botTimer=setTimeout(()=>{
     const g=H.G;if(!g||botKey!==key||keyOf(g)!==key)return;
     botKey='';
@@ -1330,7 +1376,7 @@ function botTick(){
       if(H.layAsk&&H.layAsk.seat===seat)return;
       if(H.layDenied!==k){H.layAsk={seat,key:k,need,yes:[]};update();return;}
     }
-    try{if(!isBot(name))BOT.fallback(g,seat);else{const r=BOT.move(g,seat);if(r.kind==='bid')bidTalk(g,seat,name,r);}}
+    try{if(!isBot(name))BOT.fallback(g,seat);else{const r=BOT.move(g,seat);if(r.kind==='bid'&&r.bid.nullo&&chance(.3))say(name,'nullo');}}
     catch(e){console.error('bot',e);try{BOT.fallback(g,seat);}catch(e2){console.error(e2);}}
     H.undo=null;update();
   },ms);
@@ -1354,10 +1400,11 @@ function autoTick(){
 }
 
 /* ---- table talk ---- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
 let talkQ=[],talkBusy=false,talkN=0,hintKey='';
 function say(name,key,arg){
-  if(!H.opts.talk||!isBot(name)||talkQ.length>=2)return;
-  const T=TALK[name],text=key==='suit'?T.suit[arg]:T[key];
+  if(!H.opts.tableTalk||!isBot(name)||talkQ.length>=2)return;
+  const T=TALK[name],x=key==='suit'?T.suit[arg]:T[key],text=Array.isArray(x)?pick(x):x;
   if(!text)return;
   talkQ.push({name,text});pumpTalk();
 }
@@ -1366,35 +1413,41 @@ function pumpTalk(){
   const t=talkQ.shift();
   if(!t){if(TALKNOW){TALKNOW=null;pushState();}return;}
   TALKNOW={name:t.name,text:t.text,n:++talkN};talkBusy=true;pushState();
-  setTimeout(()=>{talkBusy=false;pumpTalk();},3000);
+  setTimeout(()=>{talkBusy=false;pumpTalk();},4000);
 }
-function bidTalk(G,seat,name,r){
-  const b=r.bid;
-  if(b==='pass'){if(!chance(.3))return;say(name,'weak');}
-  else if(b.nullo)say(name,'nullo');
-  else{
-    if(!chance(.6))return;
-    if(r.hand.some(c=>c.s==='JK')&&chance(.25))say(name,'joker');else say(name,'suit',b.s);
-  }
-  if(G.np!==4)return;
-  const partner=G.players[(seat+2)%4],opp=G.players[(seat+1)%4];
-  if(isBot(partner)&&chance(.5))say(partner,'ack');
-  else if(isBot(opp)&&chance(.35))say(opp,'object');
-}
-// when it's a person's turn to bid, his computer partner may drop a hint about his own hand
-function partnerHint(){
-  const G=H.G;if(!G||G.phase!=='bidding'||G.np!==4||!H.opts.talk)return;
-  const key=G.handNo+'|'+G.played+'|'+G.bidLog.length+'|'+G.turn;if(key===hintKey)return;hintKey=key;
-  if(isBot(G.players[G.turn]))return;
-  const ps=(G.turn+2)%4,pn=G.players[ps];
-  if(!isBot(pn)||G.bids[ps]||!chance(.45))return;
-  const best=BOT.bestSuit(G.hands[ps]);
-  if(best.e>=3.2)say(pn,'suit',best.s);else say(pn,'weak');
+// Once in a while, when it's a person's turn to bid, one computer player (partner or opponent) makes a sly remark.
+// At most one per hand. It may point at his best suit or at any other, so it's up to the player to read him.
+function slyRemark(){
+  const G=H.G;if(!G||G.phase!=='bidding'||!H.opts.tableTalk||isBot(G.players[G.turn]))return;
+  const key=[G.id,G.handNo,G.played].join('|');if(key===hintKey)return;hintKey=key;
+  if(!chance(.35))return;
+  const seats=G.players.map((n,s)=>s).filter(s=>isBot(G.players[s])&&(!G.bids[s]||G.bids[s]==='pass')); // a bid already told his suit
+  if(!seats.length)return;
+  const s=pick(seats),name=G.players[s],hand=G.hands[s];
+  if(chance(hand.some(c=>c.s==='JK')?.4:.1))say(name,'joker');
+  else if(chance(.15))say(name,'coy');
+  else{const best=BOT.bestSuit(hand).s;say(name,'suit',chance(.5)?best:pick(E.SUITS.filter(x=>x!==best)));}
+  const others=G.players.filter(n=>n!==name&&isBot(n));
+  if(others.length&&chance(.25))say(pick(others),pick(['ack','object']));
 }
 
 /* ---- table screen rendering ---- */
 function rerender(){if(HOMESCREEN){renderHome();return;}if(JOINMODE)renderPhone();else if(H)renderHost();}
-function toggleMenu(){P.menu=!P.menu;rerender();}
+let menuTop=0; // a redraw must not throw a scrolled menu back to the top
+document.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('menu'))menuTop=e.target.scrollTop;},true);
+function keepMenuTop(){const m=document.querySelector('.menu');if(m&&menuTop)m.scrollTop=menuTop;}
+function toggleMenu(){P.menu=!P.menu;menuTop=0;rerender();}
+// a click or tap anywhere off the menu closes it, and does nothing else (it must not play a card underneath)
+let menuEat=false;
+window.addEventListener('pointerdown',e=>{
+  menuEat=false;
+  const t=e.target;if(!P.menu||!t.closest||t.closest('.menu,#modal,[onclick^="toggleMenu"]'))return;
+  menuEat=true;e.stopPropagation();toggleMenu();
+},true);
+window.addEventListener('click',e=>{if(menuEat){menuEat=false;e.stopPropagation();e.preventDefault();}},true);
+// the last-trick row in the score box: this device's own choice, off unless there is room for it
+function lastOn(){const v=lsGet('five00-last');return v?v==='on':Math.min(innerWidth,innerHeight)>600;}
+function toggleLast(){lsSet('five00-last',lastOn()?'off':'on');rerender();}
 function optRow(o,k,title,desc,fn){return `<button class="opt ${o[k]?'on':''}" onclick="${fn}('${k}',${!o[k]})"><i class="sw"></i><span>${title}<small>${desc}</small></span></button>`;}
 function optsHTML(o,fn){
   return '<div class="opts">'+
@@ -1402,7 +1455,7 @@ function optsHTML(o,fn){
     optRow(o,'nullo','Nullo','Bid to take no tricks (250). Your partner sits out.',fn)+
     optRow(o,'backDoor','Out the back door','A team that hits −500 loses.',fn)+
     optRow(o,'walkOut','Walking out','On: 500 wins even on points from setting them. Off: you have to bid out.',fn)+
-    optRow(o,'talk','Table talk','Computer players drop sly hints.',fn)+
+    optRow(o,'tableTalk','Table talk','Now and then a computer player says something sly. A hint or a bluff? You decide.',fn)+
     optRow(o,'dealAnim','Show the deal','A quick deal before each hand.',fn)+
     optRow(o,'counter','Card counter','Shows how many trump have been played and how many are still out.',fn)+'</div>';
 }
@@ -1420,7 +1473,8 @@ function menuHTML(){
   if(!host&&P.state&&P.state.me&&P.state.game!==undefined){const hn=P.state.host;
     h+=`<div class="hostnow">👑 Host: ${hn==='tv'?'the TV':N(hn)}</div><button onclick="askHost()">👑 Ask to be the host<small>the host decides</small></button>`;}
   else if(host&&!(typeof TVMOVED!=='undefined')){const me=(H.seats.find(s=>s.kind==='local')||{}).name;if(me)h+=`<div class="hostnow">👑 You’re the host</div>`;}
-  h+=optRow(o,'talk','Table talk','',fn)+optRow(o,'dealAnim','Show the deal','',fn)+optRow(o,'counter','Card counter','',fn);
+  h+=optRow(o,'tableTalk','Table talk','',fn)+optRow(o,'dealAnim','Show the deal','',fn)+optRow(o,'counter','Card counter','',fn);
+  if(P.screen==='game')h+=`<button class="opt ${lastOn()?'on':''}" onclick="toggleLast()"><i class="sw"></i><span>Last trick<small></small></span></button>`;
   h+=`<button class="ghost" onclick="goHome()">🚪 Leave this table</button><button class="ghost" onclick="toggleMenu()">Close</button></div>`;
   return h;
 }
@@ -1463,7 +1517,7 @@ function renderHost(){
   let h=`<div class="host ${G?'ingame':''}"><div class="hbar"><span class="logo serif">500</span><span style="opacity:.8">Table <b>${esc(H.code)}</b></span>`;
   h+=`<button class="hbtn" style="margin-left:auto" onclick="toggleSound()">${SND.on?'🔊':'🔇'}</button><button class="hbtn" style="font-weight:800" onclick="toggleMenu()">☰ Menu</button></div>`;
   h+=menuHTML()+(G?hostTable(G):hostLobby())+'</div>';
-  app.innerHTML=h;
+  app.innerHTML=h;keepMenuTop();
   if(!G){
     const box=document.getElementById('qr');
     if(box&&typeof qrcode!=='undefined'){const q=qrcode(0,'M');q.addData(joinURL());q.make();box.innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});}
@@ -1595,6 +1649,8 @@ function hostTable(G){
   if(G.phase==='cut')msg=`${G.note?esc(G.note)+'<br>':''}${N(G.players[G.dealer])} deals<br><span class="sub">${N(G.players[G.turn])} gets the cut</span>`;
   else if(G.phase==='bidding')msg=`${G.high?`High bid: ${bidHTML(G.high)} by ${N(G.players[G.high.seat])}`:G.inkle?`${N(G.players[G.inkle.seat])} inkled ${suitSpan(G.inkle.s)}`:'Bidding starts at 7 — or inkle'}<br><span class="sub">${N(G.players[G.turn])} to bid · 5 in the blind</span>${bidTrail(G,-1)}${(()=>{const l=G.bidLog||[],x=l[l.length-1];if(!x||x.pass||x.inkle||!G.high||G.high.seat!==x.seat)return '';const prev=l.slice(0,-1).filter(y=>!y.pass&&!y.inkle);if(!prev.length)return '';const p=prev[prev.length-1];return `<div class="outbid">⬆️ ${N(G.players[x.seat])} outbid ${N(G.players[p.seat])}</div>`;})()}`;
   else if(G.phase==='blind')msg=`${N(G.players[G.turn])} won it at ${bidHTML(G.contract)}<br><span class="sub">picking through the blind…</span>`;
+  const held=bidHolding(G);
+  if(G.phase==='bidding'&&G.bidLog.length||held)msg=bidCard(G,-1,s=>pos[s])+(held&&G.phase==='blind'?'':`<span class="sub">${N(G.players[G.turn])} to bid</span>`);
   if(msg)h+=`<div class="center-msg">${msg}</div>`;
   if(TALKNOW)h+=`<div class="tvtalk">${CHAR[TALKNOW.name]} <b>${N(TALKNOW.name)}:</b> “${esc(TALKNOW.text)}”</div>`;
   if(G.phase==='handover'||G.phase==='gameover'){
@@ -1746,10 +1802,10 @@ function forgetName(){send({t:'leave'});lsSet('five00-seat',null);if(P.state)P.s
 
 /* ---- screens ---- */
 function barInner(me){
-  let h=`<span class="dot ${P.online?'':'bad'}"></span><span class="me">${me?CHAR[me]+' '+N(me):'500'}</span>${!JOINMODE&&me?'<span class="hostchip">👑 Host</span>':''}<span class="sp"></span>`;
+  let h=`<span class="dot ${P.online?'':'bad'}"></span><span class="me">${me?CHAR[me]+' '+N(me):'500'}</span>${!JOINMODE&&me?'<span class="hostchip">👑<span class="wd"> Host</span></span>':''}<span class="sp"></span>`;
   if(me&&VP())h+=`<button class="pbtn ${P.voice.on?'on':''}" onclick="voiceToggle()">🎧</button>`+
     (P.voice.on?`<button class="pbtn ${P.voice.muted?'off':''}" onclick="voiceMute()">${P.voice.muted?'🔇':'🎙️'}</button>`:'');
-  {const g=P.state&&P.state.game;if(me&&g&&(g.log||[]).length)h+=`<button class="pbtn" onclick="openReview()">🔍 Review</button>`;}
+  {const g=P.state&&P.state.game;if(me&&g&&(g.log||[]).length)h+=`<button class="pbtn" onclick="openReview()">🔍<span class="wd"> Review</span></button>`;}
   return h+`<button class="pbtn" onclick="toggleSound()">${SND.on?'🔊':'🔈'}</button><button class="pbtn menubtn" onclick="toggleMenu()">☰ Menu</button>`;
 }
 function renderPhone(){
@@ -1792,7 +1848,7 @@ function simpleScreen(S,G,me){
     h+=`<div class="joinpane">${deckPreview()}${canChooseDeck()?`<button class="ghost" onclick="nextDeck()">🃏 Change the deck ▸</button>`:''}</div>`;
     h+=`<p class="center"><button class="ghost" onclick="forgetName()">Change my name</button></p></div>`;
   }else h+=`<div class="pstatus">${esc(statusText(G,-1))}</div><p class="center small">You’re watching this game.</p>`;
-  app.innerHTML=h+'</div>';P.screen='simple';P.cache={};
+  app.innerHTML=h+'</div>';keepMenuTop();P.screen='simple';P.cache={};
 }
 const SKELETON='<div class="phone"><div class="pbar" id="r-bar"></div><div id="r-menu"></div><div id="r-voice"></div>'+
   '<div id="r-mid"><div class="scol"><div class="sbox dk" id="r-score"></div><div id="r-big" class="dk"></div><div id="r-talk"></div></div>'+
@@ -1816,7 +1872,7 @@ function scoreBox(G,me,count){
   h+=`<div><div class="sct">${contractLine(G)}</div>${count||''}`;
   const tt=trickTally(G,me);
   const tally=tt.length?'<div class="stt">'+tt.map(x=>`<div class="${x.mine?'us':''}"><b>${x.n}</b><span><i>${x.mine?'★ ':''}${x.name}</i>${x.goal}</span></div>`).join('')+'</div>':'';
-  if(G.lastTrick)h+=`<div class="slt">Last:${G.lastTrick.cards.map(p=>`<i class="${p.seat===G.lastTrick.winner?'w':''}">${CHAR[G.players[p.seat]]}${chipText(p.card)}</i>`).join('')}</div>`;
+  if(G.lastTrick&&lastOn())h+=`<div class="slt">Last:${G.lastTrick.cards.map(p=>`<i class="${p.seat===G.lastTrick.winner?'w':''}">${CHAR[G.players[p.seat]]}${chipText(p.card)}</i>`).join('')}</div>`;
   return h+'</div>'+tally;
 }
 // the other three sit around the table — left, across, right — each with his bid or his tricks
@@ -1843,8 +1899,8 @@ function tableArea(G,me){
   let h='<div class="ptable">';const now=Date.now();
   G.trick.forEach(p=>{
     const key=G.handNo+':'+G.played+':'+p.card.id;if(!P.seen.has(key))P.seen.set(key,now);
-    const won=G.phase==='trick'&&p.seat===G.trickWinner;
-    h+=`<div class="pt pt-${relPos(G,p.seat,me)} ${now-P.seen.get(key)<450?'fly':''} ${won?'win':''}">${cardHTML(p.card)}${won?`<div class="w">🏆 ${p.seat===me?'You':N(G.players[p.seat])}</div>`:''}</div>`;
+    const won=G.phase==='trick'&&p.seat===G.trickWinner,ago=now-P.seen.get(key); // --ago: a redraw halfway picks the move up where it was
+    h+=`<div class="pt pt-${relPos(G,p.seat,me)} ${ago<450?'fly':''} ${ago<1000?'big':''} ${won?'win':''}"${ago<1000?` style="--ago:-${ago}ms"`:''}>${cardHTML(p.card)}${won?`<div class="w">🏆 ${p.seat===me?'You':N(G.players[p.seat])}</div>`:''}</div>`;
   });
   if(!G.trick.length)h+=`<div class="pmsg">${G.turn===me?'Your lead — play any card':N(G.players[G.turn])+' leads…'}</div>`;
   return h+'</div>';
@@ -1911,6 +1967,8 @@ function gameScreen(S,G,me,seat){
       `<div class="cutdeck ${myTurn?'mine':''}" ${myTurn?'onclick="cutAt(event)"':''}>${'<i></i>'.repeat(G.deckCount)}</div>`+
       `${myTurn?'<div class="taphint">👆 Tap the deck to cut it</div><div class="small">Tap where you want to cut — or knock.</div>':'<div class="small">'+N(G.players[G.turn])+' gets the cut</div>'}</div>`;
     if(myTurn)center=center.replace(/<\/div>$/,'')+`<div class="inact"><button class="ghost" onclick="send({t:'cut',at:0})">✊ Knock</button><button class="pulse" onclick="send({t:'cut',at:${Math.floor(G.deckCount/2)-4}+Math.floor(Math.random()*9)})">✂️ Cut</button></div></div>`;
+  }else if(bidHolding(G)){
+    center=`<div class="cmsg">${bidCard(G,seat,s=>relPos(G,s,seat))}</div>`;
   }else if(G.phase==='bidding'){
     if(myTurn){
       const min=G.high?G.high.value:0;
@@ -1924,7 +1982,7 @@ function gameScreen(S,G,me,seat){
         status=`${pard?'🤝 ':''}${N(G.players[hs])} bid ${bidHTML(G.high)}<div class="sub2">${pard?'That’s your partner — pass, or bid over him':'Beat it or pass'}</div>`;
       }
     }else{const ob=bidWhoBeat(G,seat);
-      center=`<div class="cmsg">${G.note?`<div class="note">${esc(G.note)}</div>`:''}${ob?`<div class="outbid">⬆️ ${N(G.players[ob.seat])} outbid you — ${bidHTML(ob)}<small>Everyone bids once, so your bid is done this hand.</small></div>`:''}${bidTrail(G,seat)}<div class="blindrow">${'<div class="cardback"></div>'.repeat(G.blindCount)}</div><div class="small">5 in the blind</div></div>`;}
+      center=`<div class="cmsg">${G.note?`<div class="note">${esc(G.note)}</div>`:''}${ob?`<div class="outbid">⬆️ ${N(G.players[ob.seat])} outbid you — ${bidHTML(ob)}<small>Everyone bids once, so your bid is done this hand.</small></div>`:''}${G.bidLog.length?bidCard(G,seat,s=>relPos(G,s,seat)):`<div class="blindrow">${'<div class="cardback"></div>'.repeat(G.blindCount)}</div><div class="small">5 in the blind</div>`}</div>`;}
   }else if(G.phase==='blind'){
     if(myTurn){
       center=`<div class="cmsg"><div class="big">You won it at ${bidHTML(G.contract)}</div><div class="small">The blind is in your hand (gold dots). Tap <b>5 cards</b> to bury.</div><div class="buryct">${P.sel.length} / 5</div></div>`;
@@ -1971,13 +2029,13 @@ function gameScreen(S,G,me,seat){
   }).join('');
   const vl=S.voice?S.voice.map(v=>v.name):[];
   region('r-bar',barInner(me));
-  region('r-menu',menuHTML());
+  region('r-menu',menuHTML());keepMenuTop();
   region('r-voice',vl.length?`<div class="voiceline">🎧 Talking: ${vl.map(n=>n===me?'you':N(n)).join(', ')}</div>`:'');
   region('r-score',scoreBox(G,seat,S.opts.counter?countLine(G,S.hand):''));
   region('r-seats',seatBadges(G,S,seat,myTurn));
   region('r-center',center);
   region('r-lay',lay);
-  region('r-talk',S.talk&&S.opts.talk?`<div class="talk">${CHAR[S.talk.name]} <b>${N(S.talk.name)}:</b> “${esc(S.talk.text)}”<!--${S.talk.n}--></div>`:'');
+  region('r-talk',S.talk&&S.opts.tableTalk?`<div class="talk">${CHAR[S.talk.name]} <b>${N(S.talk.name)}:</b> “${esc(S.talk.text)}”<!--${S.talk.n}--></div>`:'');
   region('r-toast',P.msg?`<div class="toast">${esc(P.msg)}</div>`:'');
   const st=document.getElementById('r-status');st.className='dk'+(myTurn?' go':'');
   region('r-big',bigHTML(G,seat));
@@ -2165,6 +2223,25 @@ function awayCheck(){
 }
 setInterval(awayCheck,1000);
 
+
+/* ---- each pass or bid, big in the middle of the table, with an arrow toward whoever made it ---- */
+let BIDSEEN={key:'',at:0,t:null};
+function bidAge(G){ // how long ago the latest bid landed on this screen
+  const n=(G.bidLog||[]).length,key=[G.id,G.handNo,G.played,G.dealer,n].join('|');
+  if(key!==BIDSEEN.key){
+    clearTimeout(BIDSEEN.t);BIDSEEN={key,at:Date.now(),t:null};
+    if(n)BIDSEEN.t=setTimeout(rerender,BID_HOLD*(window.FAST?.04:1)+20);
+  }
+  return Date.now()-BIDSEEN.at;
+}
+// true while the latest bid should still be showing by itself
+function bidHolding(G){return ['bidding','blind'].includes(G.phase)&&bidAge(G)<BID_HOLD*(window.FAST?.04:1)&&G.bidLog.length>0;}
+function bidCard(G,me,dir){
+  const x=(G.bidLog||[])[(G.bidLog||[]).length-1];if(!x)return '';
+  const you=x.seat===me,what=x.pass?'':x.inkle?(you?'inkle':'inkles'):(you?'bid':'bids');
+  const bid=x.pass?(you?'pass':'passes'):x.nullo?'Nullo':x.inkle?suitSpan(x.s):x.n+' '+suitSpan(x.s);
+  return `<div class="bidcard bc-${dir(x.seat)} ${x.pass?'bc-pass':''}"><i class="bcarrow"></i><div class="bcwho">${CHAR[G.players[x.seat]]||''} ${you?'You':N(G.players[x.seat])} ${what}</div><b>${bid}</b></div>`;
+}
 
 /* ---- bidding: the order of bids, with the beaten ones crossed out ---- */
 function bidWhoBeat(G,me){ // the bid that beat yours, if you had a real bid and somebody topped it
