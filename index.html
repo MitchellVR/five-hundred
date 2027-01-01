@@ -310,8 +310,21 @@ button:disabled{opacity:.3;cursor:default}
 .pt.win .w{background:#ffd54a;color:#111;font-size:13px;padding:1px 10px;bottom:-14px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .pt.fly .card{animation:flyin .32s ease-out}
 .pt.win.fly .card{animation:flyin .32s ease-out,winpulse .9s .32s infinite}
-.pt-bottom.fly .card{--fx:0;--fy:150px}.pt-top.fly .card{--fx:0;--fy:-130px}.pt-left.fly .card{--fx:-140px;--fy:0}.pt-right.fly .card{--fx:140px;--fy:0}
+.pt-bottom.fly .card{--fx:0px;--fy:150px}.pt-top.fly .card{--fx:0px;--fy:-130px}.pt-left.fly .card{--fx:-140px;--fy:0px}.pt-right.fly .card{--fx:140px;--fy:0px}
 @keyframes flyin{from{translate:var(--fx) var(--fy);scale:.6;opacity:0}}
+/* on a phone a played card comes up large in the middle first, then shrinks into its place */
+@media (max-width:600px),(max-height:600px){
+  .pt-bottom{--mx:0px;--my:-24.5cqh}.pt-top{--mx:0px;--my:24.5cqh}.pt-left{--mx:31cqw;--my:0px}.pt-right{--mx:-31cqw;--my:0px}
+  .pt.big{z-index:6}
+  .pt.big .card{animation:bigplay 1s var(--ago,0s) both}
+  .pt.win.big .card{animation:bigplay 1s var(--ago,0s) backwards,winpulse .9s calc(1s + var(--ago,0s)) infinite}
+  .pt.big .w{animation:fadein .2s calc(.9s + var(--ago,0s)) both}
+}
+@keyframes fadein{from{opacity:0}}
+@keyframes bigplay{
+  0%{translate:calc(var(--mx) + var(--fx)) calc(var(--my) + var(--fy));scale:.8;opacity:0;animation-timing-function:ease-out}
+  20%,70%{translate:var(--mx) var(--my);scale:2;opacity:1;animation-timing-function:ease-in-out}
+}
 .drawdeck{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;z-index:6;padding:4px 6px;border-radius:10px}
 .drawdeck .cardback{--cw:calc(var(--tc)*.42);margin-left:calc(var(--tc)*-.26)}
 .drawdeck .cardback:first-child{margin-left:0}
@@ -1337,7 +1350,7 @@ function botTick(){
   const keyOf=g=>[g.handNo,g.phase,g.turn,g.trick.length,g.bidLog.length,g.played].join('|'),key=keyOf(G);
   if(key===botKey)return;
   clearTimeout(botTimer);botKey=key;
-  const ms=(last?650:G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:G.phase==='bidding'?2200+Math.random()*600:1200+BID_HOLD)*(window.FAST?.04:1);
+  const ms=(last?1100:G.phase==='cut'?800:G.phase==='play'?1000+Math.random()*700:G.phase==='bidding'?2200+Math.random()*600:1200+BID_HOLD)*(window.FAST?.04:1);
   botTimer=setTimeout(()=>{
     const g=H.G;if(!g||botKey!==key||keyOf(g)!==key)return;
     botKey='';
@@ -1856,8 +1869,8 @@ function tableArea(G,me){
   let h='<div class="ptable">';const now=Date.now();
   G.trick.forEach(p=>{
     const key=G.handNo+':'+G.played+':'+p.card.id;if(!P.seen.has(key))P.seen.set(key,now);
-    const won=G.phase==='trick'&&p.seat===G.trickWinner;
-    h+=`<div class="pt pt-${relPos(G,p.seat,me)} ${now-P.seen.get(key)<450?'fly':''} ${won?'win':''}">${cardHTML(p.card)}${won?`<div class="w">🏆 ${p.seat===me?'You':N(G.players[p.seat])}</div>`:''}</div>`;
+    const won=G.phase==='trick'&&p.seat===G.trickWinner,ago=now-P.seen.get(key); // --ago: a redraw halfway picks the move up where it was
+    h+=`<div class="pt pt-${relPos(G,p.seat,me)} ${ago<450?'fly':''} ${ago<1000?'big':''} ${won?'win':''}"${ago<1000?` style="--ago:-${ago}ms"`:''}>${cardHTML(p.card)}${won?`<div class="w">🏆 ${p.seat===me?'You':N(G.players[p.seat])}</div>`:''}</div>`;
   });
   if(!G.trick.length)h+=`<div class="pmsg">${G.turn===me?'Your lead — play any card':N(G.players[G.turn])+' leads…'}</div>`;
   return h+'</div>';
