@@ -121,7 +121,10 @@ button:disabled{opacity:.3;cursor:default}
 .rules .rx{position:sticky;float:right;top:0;padding:2px 10px;font-size:18px}
 .rules>button:last-child{display:block;margin:12px auto 0;font-size:18px}
 .askbtns{display:flex;gap:10px;width:100%}.askbtns button{flex:1;font-size:18px}
-.menu{position:absolute;right:10px;top:50px;z-index:60;background:#132d1f;border:2px solid var(--gold);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);width:270px;max-width:92vw;font-size:16px}
+.menu{position:absolute;right:10px;top:50px;z-index:60;background:#132d1f;border:2px solid var(--gold);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.6);width:270px;max-width:92vw;font-size:16px;max-height:calc(100vh - 62px);max-height:calc(100dvh - 62px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.menu>*{flex:none}
+@media (max-height:760px){.menu{gap:5px}.menu>button:not(.opt){padding:8px 12px}.menu>button:not(.opt) small{display:none}.menu .opt{padding:6px 10px}}
+@media (max-height:600px){.menu{gap:4px;padding:6px}.menu>button:not(.opt){padding:6px 12px}.menu .opt{padding:4px 10px}}
 .menu button{text-align:left}.menu small{display:block;font-weight:400;font-size:12px;opacity:.75}
 
 .dk .card .red{color:#c8102e}
@@ -193,6 +196,8 @@ button:disabled{opacity:.3;cursor:default}
 .pbtn{background:rgba(255,255,255,.12);color:#fff;padding:5px 8px;font-size:16px;border-radius:9px;line-height:1}
 .pbtn.on{background:#2e7d32}.pbtn.off{background:#b3261e}
 .menubtn{font-size:14px;font-weight:800}
+.pbtn{white-space:nowrap;flex:none}.hostchip{flex:none}
+@media (max-width:480px){.pbar .wd{display:none}}
 .voiceline{text-align:center;font-size:12px;color:#a5d6a7;padding:1px 10px}
 #r-mid{flex:1;min-height:0;display:grid;gap:6px;padding:6px 8px 0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"score" "table"}
 .scol{grid-area:score;position:relative;min-width:0}
@@ -244,12 +249,14 @@ button:disabled{opacity:.3;cursor:default}
 .sb-me{left:0;bottom:0;display:flex;align-items:center;gap:6px}
 .sb-me .stk,.sb-me .stag{margin-top:0}
 /* an ordinary upright phone: the three sit in a row across the top so the cards get the whole width */
-@media (max-aspect-ratio:7/10){
+@media (max-aspect-ratio:7/10),(max-width:600px) and (max-aspect-ratio:13/10){
   .pcenter{inset:54px 0 0 0}
   .sb-left,.sb-right,.sb-top{top:0;transform:none;display:flex;align-items:center;gap:6px;text-align:left;width:auto}
   .sb-left{left:0}.sb-right{right:0}
   .sb-top{right:auto;left:50%;transform:translateX(-50%)}
   .sb .snm{max-width:78px}
+  .sb-me{top:calc(100% + 40px);bottom:auto} /* your own count sits below the table, clear of the cards */
+  .sb-me .stk{font-size:0}.sb-me .stk::before{content:'You';font-size:12px}
 }
 #r-status{--sf:min(8vw,8.4vh,44px);flex:none;height:calc(var(--sf)*1.36);line-height:calc(var(--sf)*1.36);text-align:center;font-weight:900;font-size:var(--sf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;position:relative}
 #r-status.go{color:#ffd54a}
@@ -320,10 +327,18 @@ button:disabled{opacity:.3;cursor:default}
   .pt.win.big .card{animation:bigplay 1s var(--ago,0s) backwards,winpulse .9s calc(1s + var(--ago,0s)) infinite}
   .pt.big .w{animation:fadein .2s calc(.9s + var(--ago,0s)) both}
 }
+/* a short table: no room for two cards one above the other, so the trick lies in a row (left, across, you, right), twice the size */
+@media (max-width:600px){@container (max-height:210px) and (min-aspect-ratio:3/2){
+  .ptable{--tc:min(22cqw,60cqh)}
+  .pt-left{left:12.5%;top:50%;--mx:37.5cqw;--my:0px}.pt-top{left:37.5%;top:48%;--mx:12.5cqw;--my:2cqh}
+  .pt-bottom{left:62.5%;top:52%;--mx:-12.5cqw;--my:-2cqh}.pt-right{left:87.5%;top:50%;--mx:-37.5cqw;--my:0px}
+  .ptable{--bs:1.5}
+  .pt.win .w{display:none} /* the line below already says who takes it */
+}}
 @keyframes fadein{from{opacity:0}}
 @keyframes bigplay{
   0%{translate:calc(var(--mx) + var(--fx)) calc(var(--my) + var(--fy));scale:.8;opacity:0;animation-timing-function:ease-out}
-  20%,70%{translate:var(--mx) var(--my);scale:2;opacity:1;animation-timing-function:ease-in-out}
+  20%,70%{translate:var(--mx) var(--my);scale:var(--bs,2);opacity:1;animation-timing-function:ease-in-out}
 }
 .drawdeck{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;z-index:6;padding:4px 6px;border-radius:10px}
 .drawdeck .cardback{--cw:calc(var(--tc)*.42);margin-left:calc(var(--tc)*-.26)}
@@ -396,7 +411,7 @@ button:disabled{opacity:.3;cursor:default}
 .bc-bottom .bcarrow{left:50%;top:calc(100% + .08em);transform:translateX(-50%) rotate(180deg)}
 .bc-left .bcarrow{right:calc(100% + .08em);top:50%;transform:translateY(-50%) rotate(-90deg)}
 .bc-right .bcarrow{left:calc(100% + .08em);top:50%;transform:translateY(-50%) rotate(90deg)}
-@media (max-aspect-ratio:7/10){ /* upright phone: everybody sits along the top, so the arrows all point up */
+@media (max-aspect-ratio:7/10),(max-width:600px) and (max-aspect-ratio:13/10){ /* upright phone: everybody sits along the top, so the arrows all point up */
   .phone .bidcard{--bc:min(26cqh,23cqw)}
   .phone .bc-left .bcarrow,.phone .bc-right .bcarrow{top:auto;bottom:calc(100% + .08em)}
   .phone .bc-left .bcarrow{left:.1em;right:auto;transform:rotate(-30deg)}
@@ -1418,7 +1433,21 @@ function slyRemark(){
 
 /* ---- table screen rendering ---- */
 function rerender(){if(HOMESCREEN){renderHome();return;}if(JOINMODE)renderPhone();else if(H)renderHost();}
-function toggleMenu(){P.menu=!P.menu;rerender();}
+let menuTop=0; // a redraw must not throw a scrolled menu back to the top
+document.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('menu'))menuTop=e.target.scrollTop;},true);
+function keepMenuTop(){const m=document.querySelector('.menu');if(m&&menuTop)m.scrollTop=menuTop;}
+function toggleMenu(){P.menu=!P.menu;menuTop=0;rerender();}
+// a click or tap anywhere off the menu closes it, and does nothing else (it must not play a card underneath)
+let menuEat=false;
+window.addEventListener('pointerdown',e=>{
+  menuEat=false;
+  const t=e.target;if(!P.menu||!t.closest||t.closest('.menu,#modal,[onclick^="toggleMenu"]'))return;
+  menuEat=true;e.stopPropagation();toggleMenu();
+},true);
+window.addEventListener('click',e=>{if(menuEat){menuEat=false;e.stopPropagation();e.preventDefault();}},true);
+// the last-trick row in the score box: this device's own choice, off unless there is room for it
+function lastOn(){const v=lsGet('five00-last');return v?v==='on':Math.min(innerWidth,innerHeight)>600;}
+function toggleLast(){lsSet('five00-last',lastOn()?'off':'on');rerender();}
 function optRow(o,k,title,desc,fn){return `<button class="opt ${o[k]?'on':''}" onclick="${fn}('${k}',${!o[k]})"><i class="sw"></i><span>${title}<small>${desc}</small></span></button>`;}
 function optsHTML(o,fn){
   return '<div class="opts">'+
@@ -1445,6 +1474,7 @@ function menuHTML(){
     h+=`<div class="hostnow">👑 Host: ${hn==='tv'?'the TV':N(hn)}</div><button onclick="askHost()">👑 Ask to be the host<small>the host decides</small></button>`;}
   else if(host&&!(typeof TVMOVED!=='undefined')){const me=(H.seats.find(s=>s.kind==='local')||{}).name;if(me)h+=`<div class="hostnow">👑 You’re the host</div>`;}
   h+=optRow(o,'tableTalk','Table talk','',fn)+optRow(o,'dealAnim','Show the deal','',fn)+optRow(o,'counter','Card counter','',fn);
+  if(P.screen==='game')h+=`<button class="opt ${lastOn()?'on':''}" onclick="toggleLast()"><i class="sw"></i><span>Last trick<small></small></span></button>`;
   h+=`<button class="ghost" onclick="goHome()">🚪 Leave this table</button><button class="ghost" onclick="toggleMenu()">Close</button></div>`;
   return h;
 }
@@ -1487,7 +1517,7 @@ function renderHost(){
   let h=`<div class="host ${G?'ingame':''}"><div class="hbar"><span class="logo serif">500</span><span style="opacity:.8">Table <b>${esc(H.code)}</b></span>`;
   h+=`<button class="hbtn" style="margin-left:auto" onclick="toggleSound()">${SND.on?'🔊':'🔇'}</button><button class="hbtn" style="font-weight:800" onclick="toggleMenu()">☰ Menu</button></div>`;
   h+=menuHTML()+(G?hostTable(G):hostLobby())+'</div>';
-  app.innerHTML=h;
+  app.innerHTML=h;keepMenuTop();
   if(!G){
     const box=document.getElementById('qr');
     if(box&&typeof qrcode!=='undefined'){const q=qrcode(0,'M');q.addData(joinURL());q.make();box.innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});}
@@ -1772,10 +1802,10 @@ function forgetName(){send({t:'leave'});lsSet('five00-seat',null);if(P.state)P.s
 
 /* ---- screens ---- */
 function barInner(me){
-  let h=`<span class="dot ${P.online?'':'bad'}"></span><span class="me">${me?CHAR[me]+' '+N(me):'500'}</span>${!JOINMODE&&me?'<span class="hostchip">👑 Host</span>':''}<span class="sp"></span>`;
+  let h=`<span class="dot ${P.online?'':'bad'}"></span><span class="me">${me?CHAR[me]+' '+N(me):'500'}</span>${!JOINMODE&&me?'<span class="hostchip">👑<span class="wd"> Host</span></span>':''}<span class="sp"></span>`;
   if(me&&VP())h+=`<button class="pbtn ${P.voice.on?'on':''}" onclick="voiceToggle()">🎧</button>`+
     (P.voice.on?`<button class="pbtn ${P.voice.muted?'off':''}" onclick="voiceMute()">${P.voice.muted?'🔇':'🎙️'}</button>`:'');
-  {const g=P.state&&P.state.game;if(me&&g&&(g.log||[]).length)h+=`<button class="pbtn" onclick="openReview()">🔍 Review</button>`;}
+  {const g=P.state&&P.state.game;if(me&&g&&(g.log||[]).length)h+=`<button class="pbtn" onclick="openReview()">🔍<span class="wd"> Review</span></button>`;}
   return h+`<button class="pbtn" onclick="toggleSound()">${SND.on?'🔊':'🔈'}</button><button class="pbtn menubtn" onclick="toggleMenu()">☰ Menu</button>`;
 }
 function renderPhone(){
@@ -1818,7 +1848,7 @@ function simpleScreen(S,G,me){
     h+=`<div class="joinpane">${deckPreview()}${canChooseDeck()?`<button class="ghost" onclick="nextDeck()">🃏 Change the deck ▸</button>`:''}</div>`;
     h+=`<p class="center"><button class="ghost" onclick="forgetName()">Change my name</button></p></div>`;
   }else h+=`<div class="pstatus">${esc(statusText(G,-1))}</div><p class="center small">You’re watching this game.</p>`;
-  app.innerHTML=h+'</div>';P.screen='simple';P.cache={};
+  app.innerHTML=h+'</div>';keepMenuTop();P.screen='simple';P.cache={};
 }
 const SKELETON='<div class="phone"><div class="pbar" id="r-bar"></div><div id="r-menu"></div><div id="r-voice"></div>'+
   '<div id="r-mid"><div class="scol"><div class="sbox dk" id="r-score"></div><div id="r-big" class="dk"></div><div id="r-talk"></div></div>'+
@@ -1842,7 +1872,7 @@ function scoreBox(G,me,count){
   h+=`<div><div class="sct">${contractLine(G)}</div>${count||''}`;
   const tt=trickTally(G,me);
   const tally=tt.length?'<div class="stt">'+tt.map(x=>`<div class="${x.mine?'us':''}"><b>${x.n}</b><span><i>${x.mine?'★ ':''}${x.name}</i>${x.goal}</span></div>`).join('')+'</div>':'';
-  if(G.lastTrick)h+=`<div class="slt">Last:${G.lastTrick.cards.map(p=>`<i class="${p.seat===G.lastTrick.winner?'w':''}">${CHAR[G.players[p.seat]]}${chipText(p.card)}</i>`).join('')}</div>`;
+  if(G.lastTrick&&lastOn())h+=`<div class="slt">Last:${G.lastTrick.cards.map(p=>`<i class="${p.seat===G.lastTrick.winner?'w':''}">${CHAR[G.players[p.seat]]}${chipText(p.card)}</i>`).join('')}</div>`;
   return h+'</div>'+tally;
 }
 // the other three sit around the table — left, across, right — each with his bid or his tricks
@@ -1999,7 +2029,7 @@ function gameScreen(S,G,me,seat){
   }).join('');
   const vl=S.voice?S.voice.map(v=>v.name):[];
   region('r-bar',barInner(me));
-  region('r-menu',menuHTML());
+  region('r-menu',menuHTML());keepMenuTop();
   region('r-voice',vl.length?`<div class="voiceline">🎧 Talking: ${vl.map(n=>n===me?'you':N(n)).join(', ')}</div>`:'');
   region('r-score',scoreBox(G,seat,S.opts.counter?countLine(G,S.hand):''));
   region('r-seats',seatBadges(G,S,seat,myTurn));
